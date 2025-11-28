@@ -1,4 +1,10 @@
-import socket  # noqa: F401
+from concurrent.futures import ThreadPoolExecutor
+import socket  # noqa: F401#
+
+
+def send_multiple(conn):
+    while conn.recv(1024):
+        conn.sendall(b"+PONG\r\n")
 
 
 def main():
@@ -6,12 +12,14 @@ def main():
     print("Logs from your program will appear here!")
 
     # Uncomment the code below to pass the first stage
-    
-    server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
-    conn, addr = server_socket.accept() # wait for client
 
-    while conn.recv(1024):
-        conn.sendall(b"+PONG\r\n")
+    server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        while True:
+            future = executor.submit(server_socket.accept)
+            conn, addr = future.result()
+            send_multiple(conn)
+            
 
 
 if __name__ == "__main__":
