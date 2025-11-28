@@ -2,6 +2,10 @@ from concurrent.futures import ThreadPoolExecutor
 import socket  # noqa: F401#
 
 
+def accept_connection(server_socket):
+    conn, addr = server_socket.accept()
+    send_multiple(conn)
+
 def send_multiple(conn):
     while conn.recv(1024):
         conn.sendall(b"+PONG\r\n")
@@ -16,7 +20,7 @@ def main():
     server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
     with ThreadPoolExecutor(max_workers=2) as executor:
         while True:
-            future = executor.submit(server_socket.accept)
+            future = executor.submit(accept_connection, server_socket)
             conn, addr = future.result()
             send_multiple(conn)
             
