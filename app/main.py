@@ -20,11 +20,7 @@ def main():
     server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
     with ThreadPoolExecutor(max_workers=2) as executor:
         while True:
-            future = executor.submit(accept_connection, server_socket)
-            conn, addr = future.result()
-            send_multiple(conn)
-            
-
+            executor.submit(accept_connection, server_socket)
 
 if __name__ == "__main__":
     main()
