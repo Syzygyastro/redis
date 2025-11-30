@@ -16,6 +16,7 @@ class Redis_Lists:
             return []
         target_list = self.lists[key]
         N = len(target_list)
+        print(start, stop)
         if start < 0:
             start = max(0, N - start)
         if stop < 0:
