@@ -11,6 +11,7 @@ class RESP_Parser:
         while idx_start < len(arg):
 
             end_len = arg.index(b"\r\n", idx_start)
+            #
             strlen = int(arg[idx_start+1:end_len])
 
             start = end_len + 2
@@ -23,7 +24,31 @@ class RESP_Parser:
             idx_start = end + 2
         print("words:", words)
         return words
-    
+
+    # @staticmethod
+    # def from_array(inp):
+    #     #b"*2\r\n$5\r\napple\r\n:42\r\n"
+    #     symbol_mapper = {
+    #         "*": RESP_Parser.from_array,
+    #         ":": RESP_Parser.from_int,
+    #         "+": RESP_Parser.from_simple_string,
+    #         "$": RESP_Parser.from_bulk_string
+    #     }
+    #     arg = inp[1:]
+    #     #b"2\r\n$5\r\napple\r\n:42\r\n"
+    #     N = RESP_Parser.number_of_elements(arg)
+    #     idx_start = arg.index(b"\r\n") + 2
+    #     # idx = 3 -> $
+    #     words = []
+    #     while idx_start < len(arg):
+            
+    #         print("Symbol:", arg[idx_start])
+    #         parser = symbol_mapper[arg[idx_start]]
+    #         word = parser(arg)
+
+    #     print("words:", words)
+    #     return words
+       
     @staticmethod
     def number_of_elements(arg):
         i = 0
@@ -44,14 +69,16 @@ class RESP_Parser:
             i += 1
         return num   
 
-    
     @staticmethod
-    def extract_method(arg, length):
-        pass
-
+    def from_simple_string(arg, length):
+        pass   
 
     @staticmethod
-    def parse_bulk_string(inp):
+    def from_int(arg, length):
+        #:5\r\n
+
+    @staticmethod
+    def from_bulk_string(inp):
         arg = inp[1:]
         N = RESP_Parser.length_bulk_strings(arg)
         data = arg[len(str(N))+2:]
@@ -92,3 +119,8 @@ class RESP_Encoder:
         elements = b"".join(RESP_Encoder.to_bulk_string(x) for x in inp)
         print("to_array", elements, b"*" + str(N).encode() + b"\r\n" + elements)
         return b"*" + str(N).encode() + b"\r\n" + elements
+
+
+test = b"*2\r\n$5\r\napple\r\n:42\r\n"
+
+print(RESP_Parser.from_array(test))
