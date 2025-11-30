@@ -93,6 +93,7 @@ class Command_Handler:
     def handle_lpop(conn, text):
         key, *num_to_remove = text[0]
         num_to_remove = int(num_to_remove[0]) if num_to_remove else 1
+        print("here")
         res = redis_list.lpop(key, num_to_remove)
         if len(res) == 1:
             conn.sendall(RESP_Encoder.to_bulk_string(res))  
