@@ -12,7 +12,7 @@ class Redis_Lists:
 
     def lpush(self, key, val):
         target_list = self.lists[key]
-        print(target_list)
+        print(target_list, key, val)
         target_list = val + target_list
         print("bottom", target_list)
         return len(target_list)
