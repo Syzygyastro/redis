@@ -113,9 +113,13 @@ class RESP_Encoder:
 
     @staticmethod
     def to_array(inp: List):
-        N = len(inp)
-        if N == 0:
+        if inp is None:
+            return b"*-1\r\n"
+        if not inp:
             return b"*0\r\n"
+        
+        N = len(inp)
+        
         elements = b"".join(RESP_Encoder.to_bulk_string(x) for x in inp)
         print("to_array", elements, b"*" + str(N).encode() + b"\r\n" + elements)
         return b"*" + str(N).encode() + b"\r\n" + elements

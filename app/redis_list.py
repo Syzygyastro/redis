@@ -66,7 +66,7 @@ class Redis_Lists:
             print("b3", expiry_time, time.time(), target_list)
             if expiry_time > time.time():
                 return key, target_list.pop(0)
-            return key, []
+            return
 
 
 redis_list = Redis_Lists()

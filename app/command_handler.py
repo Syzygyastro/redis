@@ -125,5 +125,6 @@ class Command_Handler:
         out: [list_key, element]
         '''
         key, expiry = text
-        res = redis_list.blpop(key, int(expiry))
+        res = redis_list.blpop(key, float(expiry))
+        print(res)
         conn.sendall(RESP_Encoder.to_array(res))
