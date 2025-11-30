@@ -18,10 +18,10 @@ class Redis_Lists:
         N = len(target_list)
         print(N, start, stop)
         if start < 0:
-            start = max(0, N - start)
+            start = max(0, N - abs(start))
         if stop < 0:
             print("here")
-            stop = max(0, N - stop)
+            stop = max(0, N - abs(stop))
         stop += 1
         print(start, stop)
 
