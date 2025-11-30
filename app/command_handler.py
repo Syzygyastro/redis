@@ -91,4 +91,4 @@ class Command_Handler:
     def handle_lpop(conn, text):
         key = text[0]
         res = redis_list.lpop(key)
-        conn.sendall(RESP_Encoder.to_int(res))  
+        conn.sendall(RESP_Encoder.to_bulk_string(res))  
