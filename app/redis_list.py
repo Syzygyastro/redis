@@ -15,8 +15,13 @@ class Redis_Lists:
         if key not in self.lists:
             return []
         target_list = self.lists[key]
-        if stop == -1:
-            return target_list[start: stop]
-        return target_list[start: stop+1]
+        N = len(target_list)
+        stop += 1
+        if start < 0:
+            start = min(0, N - start)
+        if stop < 0:
+            stop = min(0, N - stop)
+
+        return target_list[start: stop]
 
 redis_list = Redis_Lists()
