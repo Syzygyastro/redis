@@ -17,12 +17,13 @@ def send_multiple(conn):
             case "PING":
                 conn.sendall(RESP_Encoder.to_simple_string("PONG"))
             case "SET":
-                print("lol", *text)
                 redis_map.set(*text)
                 conn.sendall(RESP_Encoder.to_simple_string("OK"))
             case "GET":
                 print("lol", text)
                 val = redis_map.get(*text)
+                if not val:
+                    conn.sendall(RESP_Encoder.to_bulk_string(""))
                 conn.sendall(RESP_Encoder.to_bulk_string(val))
 
 def run_app(server_socket, workers):

@@ -63,6 +63,8 @@ class RESP_Encoder:
         N = len(inp)
         symbol = "$"
         crlf = "\r\n"
+        if N == 0:
+           b"$-1\r\n"
         return f"{symbol}{N}{crlf}{inp}{crlf}".encode()
     
     @staticmethod
