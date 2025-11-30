@@ -1,3 +1,6 @@
+from typing import Any, List
+
+
 class RESP_Parser:
     @staticmethod
     def from_array(inp):
@@ -81,4 +84,11 @@ class RESP_Encoder:
         crlf = "\r\n"
         return f"{symbol}{inp}{crlf}".encode()   
 
-    
+    @staticmethod
+    def to_array(inp: List[Any]):
+        N = len(inp)
+        if N == 0:
+            return b"*0\r\n"
+        elements = b"".join([RESP_Encoder.to_bulk_string(x) for x in inp])
+
+        return b"*" + str(N).encode() + b"\r\n" + elements

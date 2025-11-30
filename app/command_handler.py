@@ -17,6 +17,8 @@ class Command_Handler:
                 Command_Handler.handle_get(conn, text)
             case "RPUSH":
                 Command_Handler.handle_rpush(conn, text)
+            case "LRANGE":
+                Command_Handler.handle_lrange(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
@@ -39,7 +41,8 @@ class Command_Handler:
         val = redis_map.get(*text)
         if not val:
             conn.sendall(RESP_Encoder.to_bulk_string(""))
-        conn.sendall(RESP_Encoder.to_bulk_string(val))   
+            return
+        conn.sendall(RESP_Encoder.to_bulk_string(val))
 
     @staticmethod
     def handle_echo(conn, text):
@@ -54,3 +57,15 @@ class Command_Handler:
         key, *val = text
         res = redis_list.append(key, val)
         conn.sendall(RESP_Encoder.to_int(res))
+
+    @staticmethod
+    def handle_lrange(conn, text):
+        key, start, end = text
+        print(key, start, end)
+        res = redis_list.get_list(key)[int(start): int(end) + 1]
+        print("result:", res)
+        if not res:
+            conn.sendall(RESP_Encoder.to_array(res))
+            return
+        conn.sendall(RESP_Encoder.to_array(res))
+

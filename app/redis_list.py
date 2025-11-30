@@ -10,4 +10,8 @@ class Redis_Lists:
         target_list.extend(val)
         return len(target_list)
 
+    def get_list(self, key):
+        print("getting", self.lists[key])
+        return self.lists[key]
+
 redis_list = Redis_Lists()
