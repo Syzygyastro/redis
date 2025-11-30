@@ -11,7 +11,7 @@ class Redis_Lists:
         return len(target_list)
 
     def lpush(self, key, val):
-        self.lists[key] = val + self.lists[key]
+        self.lists[key] = val[::-1] + self.lists[key]
         return len(self.lists[key])
 
     def lrange(self, key, start, stop):
