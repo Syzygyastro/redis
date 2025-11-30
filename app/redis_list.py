@@ -21,6 +21,7 @@ class Redis_Lists:
         if stop < 0:
             stop = max(0, N - stop)
         stop += 1
+        print(start, stop)
 
         return target_list[start: stop]
 
