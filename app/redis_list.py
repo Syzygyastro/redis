@@ -5,9 +5,14 @@ class Redis_Lists:
     def __init__(self) -> None:
         self.lists: Dict[str, List[Any]] = defaultdict(list)
     
-    def append(self, key, val):
+    def rpush(self, key, val):
         target_list = self.lists[key]
         target_list.extend(val)
+        return len(target_list)
+
+    def lpush(self, key, val):
+        target_list = self.lists[key]
+        target_list = val + target_list
         return len(target_list)
 
     def lrange(self, key, start, stop):
@@ -16,15 +21,11 @@ class Redis_Lists:
             return []
         target_list = self.lists[key]
         N = len(target_list)
-        print(N, start, stop)
         if start < 0:
             start = max(0, N - abs(start))
         if stop < 0:
-            print("here")
             stop = max(0, N - abs(stop))
-        stop += 1
-        print(start, stop)
 
-        return target_list[start: stop]
+        return target_list[start: stop + 1]
 
 redis_list = Redis_Lists()

@@ -55,7 +55,7 @@ class Command_Handler:
     @staticmethod
     def handle_rpush(conn, text):
         key, *val = text
-        res = redis_list.append(key, val)
+        res = redis_list.rpush(key, val)
         conn.sendall(RESP_Encoder.to_int(res))
 
     @staticmethod
@@ -68,4 +68,11 @@ class Command_Handler:
             conn.sendall(RESP_Encoder.to_array(res))
             return
         conn.sendall(RESP_Encoder.to_array(res))
+
+    @staticmethod
+    def handle_lpush(conn, text):
+        key, *val = text
+        res = redis_list.lpush(key, val)
+        conn.sendall(RESP_Encoder.to_int(res))   
+
 
