@@ -3,7 +3,7 @@ from typing import Dict, List, Any
 
 class Redis_Lists:
     def __init__(self) -> None:
-        self.lists: Dict[str, List[Any]] = defaultdict(list)
+        self.lists: Dict[str, List] = defaultdict(list)
     
     def rpush(self, key, val):
         target_list = self.lists[key]
@@ -30,16 +30,20 @@ class Redis_Lists:
     def llen(self, key):
         return len(self.lists[key])
 
-    def lpop(self, key):
+    def lpop(self, key, num_to_remove) -> List:
         target_list = self.lists[key]
-        if len(target_list) == 0:
-            return []
-        return target_list.pop(0)
+        res = []
+        num_to_remove = min(num_to_remove, len(target_list))
+        for _ in range(num_to_remove):
+            res.append(target_list.pop(0))
+        return res
 
-    def rpop(self, key):
+    def rpop(self, key, num_to_remove) -> List:
         target_list = self.lists[key]
-        if len(target_list) == 0:
-            return []
-        return target_list.pop()
+        res = []
+        num_to_remove = min(num_to_remove, len(target_list))
+        for _ in range(num_to_remove):
+            res.append(target_list.pop())
+        return res
 
 redis_list = Redis_Lists()

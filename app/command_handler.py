@@ -91,12 +91,19 @@ class Command_Handler:
 
     @staticmethod
     def handle_lpop(conn, text):
-        key = text[0]
-        res = redis_list.lpop(key)
-        conn.sendall(RESP_Encoder.to_bulk_string(res))  
+        key, *num_to_remove = text[0]
+        res = redis_list.lpop(key, *num_to_remove)
+        if len(res) == 1:
+            conn.sendall(RESP_Encoder.to_bulk_string(res))  
+        else:
+            conn.sendall(RESP_Encoder.to_array(res))  
+
 
     @staticmethod
     def handle_rpop(conn, text):
-        key = text[0]
-        res = redis_list.rpop(key)
-        conn.sendall(RESP_Encoder.to_bulk_string(res))  
+        key, *num_to_remove = text[0]
+        res = redis_list.rpop(key, *num_to_remove)
+        if len(res) == 1:
+            conn.sendall(RESP_Encoder.to_bulk_string(res))  
+        else:
+            conn.sendall(RESP_Encoder.to_array(res))
