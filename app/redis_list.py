@@ -39,6 +39,7 @@ class Redis_Lists:
 
         for _ in range(num_to_remove):
             res.append(target_list.pop(0))
+        print("done")
         return res
 
     def rpop(self, key, num_to_remove) -> List:
