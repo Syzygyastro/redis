@@ -11,7 +11,7 @@ class RESP_Parser:
         while idx_start < len(arg):
 
             end_len = arg.index(b"\r\n", idx_start)
-            #
+        
             strlen = int(arg[idx_start+1:end_len])
 
             start = end_len + 2
@@ -75,7 +75,7 @@ class RESP_Parser:
 
     @staticmethod
     def from_int(arg, length):
-        #:5\r\n
+        pass
 
     @staticmethod
     def from_bulk_string(inp):
