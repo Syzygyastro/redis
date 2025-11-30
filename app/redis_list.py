@@ -17,6 +17,6 @@ class Redis_Lists:
         target_list = self.lists[key]
         if stop == -1:
             return target_list[start: stop]
-        return self.lists[key][start: stop+1]
+        return target_list[start: stop+1]
 
 redis_list = Redis_Lists()
