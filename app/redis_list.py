@@ -31,6 +31,15 @@ class Redis_Lists:
         return len(self.lists[key])
 
     def lpop(self, key):
-        return self.lists[key].pop()
+        target_list = self.lists[key]
+        if len(target_list) == 0:
+            return []
+        return target_list.pop(0)
+
+    def rpop(self, key):
+        target_list = self.lists[key]
+        if len(target_list) == 0:
+            return []
+        return target_list.pop()
 
 redis_list = Redis_Lists()
