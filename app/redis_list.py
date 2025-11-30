@@ -18,9 +18,9 @@ class Redis_Lists:
         N = len(target_list)
         stop += 1
         if start < 0:
-            start = min(0, N - start)
+            start = max(0, N - start)
         if stop < 0:
-            stop = min(0, N - stop)
+            stop = max(0, N - stop)
 
         return target_list[start: stop]
 
