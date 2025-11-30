@@ -90,5 +90,5 @@ class RESP_Encoder:
         if N == 0:
             return b"*0\r\n"
         elements = b"".join(RESP_Encoder.to_bulk_string(x) for x in inp)
-
+        print(elements, b"*" + str(N).encode() + b"\r\n" + elements)
         return b"*" + str(N).encode() + b"\r\n" + elements
