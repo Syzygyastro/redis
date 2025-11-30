@@ -44,17 +44,13 @@ class RESP_Parser:
     def parse_bulk_string(inp):
         arg = inp[1:]
         N = RESP_Parser.length_bulk_strings(arg)
-        data = arg[3:]
+        data = arg[len(str(N))+2:]
         content = data[:N]
         return content.decode()
 
     @staticmethod
     def is_digit_byte(b):
         return 48 <= b <= 57
-
-# print(RESP_Parser.parse_bulk_string(b"$5\r\nhello\r\n"))
-# print(RESP_Parser.from_array(b"*5\r\n:1\r\n:2\r\n:3\r\n:4\r\n$5\r\nhello\r\n"))
-
 
 class RESP_Encoder:
     @staticmethod
