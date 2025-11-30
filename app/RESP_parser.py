@@ -5,12 +5,19 @@ class RESP_Parser:
         N = RESP_Parser.number_of_elements(arg)
         idx_start = arg.index(b"\r\n") + 2
         words = []
-        n = 0 
         while idx_start < len(arg):
-            element = RESP_Parser.parse_bulk_string(arg[idx_start:])
+
+            end_len = arg.index(b"\r\n", idx_start)
+            strlen = int(arg[idx_start+1:end_len])
+
+            start = end_len + 2
+            end = start + strlen
+
+            element = arg[start:end].decode()
             words.append(element)
             print(words, element)
-            idx_start = arg.index(element.encode()) + len(element) + 2
+
+            idx_start = end + 2
         print("words:", words)
         return words
     
