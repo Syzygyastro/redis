@@ -14,7 +14,7 @@ class Redis_Lists:
         target_list = self.lists[key]
         print(target_list)
         target_list = val + target_list
-        print("bottom")
+        print("bottom", target_list)
         return len(target_list)
 
     def lrange(self, key, start, stop):
