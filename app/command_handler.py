@@ -19,6 +19,8 @@ class Command_Handler:
                 Command_Handler.handle_rpush(conn, text)
             case "LRANGE":
                 Command_Handler.handle_lrange(conn, text)
+            case "LPUSH":
+                Command_Handler.handle_lpush(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
