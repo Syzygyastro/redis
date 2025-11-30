@@ -39,13 +39,16 @@ class Command_Handler:
         val = redis_map.get(*text)
         if not val:
             conn.sendall(RESP_Encoder.to_bulk_string(""))
-        conn.sendall(RESP_Encoder.to_bulk_string(val))    
+        conn.sendall(RESP_Encoder.to_bulk_string(val))   
+
     @staticmethod
     def handle_echo(conn, text):
         conn.sendall(RESP_Encoder.to_bulk_string("".join(text)))
+
     @staticmethod
     def handle_ping(conn):
         conn.sendall(RESP_Encoder.to_simple_string("PONG"))
+        
     @staticmethod
     def handle_rpush(conn, text):
         key, val = text
