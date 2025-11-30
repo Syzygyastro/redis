@@ -2,7 +2,8 @@ from concurrent.futures import ThreadPoolExecutor
 import socket
 import threading
 
-from app.RESP_parser import RESP_Parser, RESP_Encoder
+from .RESP_parser import RESP_Parser, RESP_Encoder
+from .map import redis_map
 
 def send_multiple(conn):
     while True:
@@ -15,6 +16,14 @@ def send_multiple(conn):
                 conn.sendall(RESP_Encoder.to_bulk_string("".join(text)))
             case "PING":
                 conn.sendall(RESP_Encoder.to_simple_string("PONG"))
+            case "SET":
+                print("lol", *text)
+                redis_map.set(*text)
+                conn.sendall(RESP_Encoder.to_simple_string("OK"))
+            case "GET":
+                print("lol", text)
+                val = redis_map.get(*text)
+                conn.sendall(RESP_Encoder.to_bulk_string(val))
 
 def run_app(server_socket, workers):
     with ThreadPoolExecutor(max_workers=workers) as executor:
