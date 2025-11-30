@@ -71,8 +71,11 @@ class RESP_Encoder:
         symbol = "+"
         crlf = "\r\n"
         return f"{symbol}{inp}{crlf}".encode()
-        
-# Cool
-# Functional
-# Cozy
+    
+    @staticmethod
+    def to_int(inp):
+        symbol = ":"
+        crlf = "\r\n"
+        return f"{symbol}{inp}{crlf}".encode()   
+
     

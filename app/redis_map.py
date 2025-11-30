@@ -41,7 +41,6 @@ class Redis_Map:
         if key not in self.map:
             return
         entry = self.map[key]
-        print(entry.val, entry.expiry, datetime.now())
         if entry.is_expired():
             return
         return self.map[key].val
