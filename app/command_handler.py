@@ -48,9 +48,9 @@ class Command_Handler:
     @staticmethod
     def handle_ping(conn):
         conn.sendall(RESP_Encoder.to_simple_string("PONG"))
-        
+
     @staticmethod
     def handle_rpush(conn, text):
-        key, val = text
+        key, *val = text
         res = redis_list.append(key, val)
         conn.sendall(RESP_Encoder.to_int(res))

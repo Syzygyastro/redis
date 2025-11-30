@@ -7,7 +7,7 @@ class Redis_Lists:
     
     def append(self, key, val):
         target_list = self.lists[key]
-        target_list.append(val)
+        target_list.extend(val)
         return len(target_list)
 
 redis_list = Redis_Lists()
