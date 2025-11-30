@@ -1,4 +1,5 @@
 from collections import defaultdict
+import time
 from typing import Dict, List, Any
 
 class Redis_Lists:
@@ -32,14 +33,14 @@ class Redis_Lists:
 
     def lpop(self, key, num_to_remove) -> List:
         target_list = self.lists[key]
-        print(key, type(num_to_remove))
         res = []
+        print(num_to_remove, type(num_to_remove), target_list)
         num_to_remove = min(num_to_remove, len(target_list))
-        print(key, num_to_remove)
+        print("bere", num_to_remove)
 
         for _ in range(num_to_remove):
+            print(target_list)
             res.append(target_list.pop(0))
-        print("done")
         return res
 
     def rpop(self, key, num_to_remove) -> List:
@@ -49,5 +50,20 @@ class Redis_Lists:
         for _ in range(num_to_remove):
             res.append(target_list.pop())
         return res
+
+    def blpop(self, key, expiry) -> Any:
+        target_list = self.lists[key]
+        if expiry == 0:
+            while not target_list:
+                continue
+            return key, target_list.pop(0)
+        else:
+            expiry_time = time.time() + expiry
+            while not target_list and expiry_time > time.time():
+                continue
+            if expiry_time > time.time():
+                return key, target_list.pop(0)
+            return key, []
+
 
 redis_list = Redis_Lists()

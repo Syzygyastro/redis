@@ -1,5 +1,6 @@
+from typing import List
 from .redis_map import redis_map
-from .RESP_parser import RESP_Encoder, RESP_Parser
+from .resp_parser import RESP_Encoder, RESP_Parser
 from .redis_list import redis_list
 
 class Command_Handler:
@@ -27,6 +28,8 @@ class Command_Handler:
                 Command_Handler.handle_lpop(conn, text)
             case "RPOP":
                 Command_Handler.handle_rpop(conn, text)
+            case "BLPOP":
+                Command_Handler.handle_blpop(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
@@ -94,11 +97,9 @@ class Command_Handler:
         key, *num_to_remove = text
         num_to_remove = int(num_to_remove[0]) if num_to_remove else 1
         res = redis_list.lpop(key, num_to_remove)
-        print("res0", res)
         if len(res) == 1:
             conn.sendall(RESP_Encoder.to_bulk_string(res[0]))  
         else:
-            print("res", res)
             conn.sendall(RESP_Encoder.to_array(res))
 
 
@@ -111,3 +112,18 @@ class Command_Handler:
             conn.sendall(RESP_Encoder.to_bulk_string(res[0]))  
         else:
             conn.sendall(RESP_Encoder.to_array(res))
+    
+
+    @staticmethod
+    def handle_blpop(conn, text):
+        '''
+        blocking left pop: until either ele available or expiry reached. 
+        -> 0 = indefinite blocking. n seconds.
+        -> respond to earliest waiting client first if multiple blocked
+        -> return null array *-1\r\n if expiry reached
+        inp: [list_key, n seconds]
+        out: [list_key, element]
+        '''
+        key, expiry = text
+        res = redis_list.blpop(key, int(expiry))
+        conn.sendall(RESP_Encoder.to_array(res))

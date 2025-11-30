@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import socket
 
-from .RESP_parser import RESP_Parser, RESP_Encoder
+from .resp_parser import RESP_Parser, RESP_Encoder
 from .command_handler import Command_Handler
 
 def send_multiple(conn):
@@ -18,7 +18,7 @@ def run_app(server_socket, workers):
 
 def main():
     server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
-    run_app(server_socket, 3)
+    run_app(server_socket, 5)
 
 
 if __name__ == "__main__":
