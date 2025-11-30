@@ -97,7 +97,8 @@ class Command_Handler:
         if len(res) == 1:
             conn.sendall(RESP_Encoder.to_bulk_string(res))  
         else:
-            conn.sendall(RESP_Encoder.to_array(res))  
+            print("res", res)
+            conn.sendall(RESP_Encoder.to_array(res))
 
 
     @staticmethod
