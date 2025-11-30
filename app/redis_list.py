@@ -16,11 +16,11 @@ class Redis_Lists:
             return []
         target_list = self.lists[key]
         N = len(target_list)
-        stop += 1
         if start < 0:
             start = max(0, N - start)
         if stop < 0:
             stop = max(0, N - stop)
+        stop += 1
 
         return target_list[start: stop]
 
