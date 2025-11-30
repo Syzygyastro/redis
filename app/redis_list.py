@@ -53,14 +53,17 @@ class Redis_Lists:
 
     def blpop(self, key, expiry) -> Any:
         target_list = self.lists[key]
+        print("b1")
         if expiry == 0:
             while not target_list:
                 continue
             return key, target_list.pop(0)
         else:
             expiry_time = time.time() + expiry
+            print("b2", expiry_time, time.time(), target_list)
             while not target_list and expiry_time > time.time():
                 continue
+            print("b3", expiry_time, time.time(), target_list)
             if expiry_time > time.time():
                 return key, target_list.pop(0)
             return key, []
