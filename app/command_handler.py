@@ -62,7 +62,7 @@ class Command_Handler:
     def handle_lrange(conn, text):
         key, start, end = text
         print(key, start, end)
-        res = redis_list.get_list(key)[int(start): int(end) + 1]
+        res = redis_list.lrange(key, int(start), int(end))
         print("result:", res)
         if not res:
             conn.sendall(RESP_Encoder.to_array(res))

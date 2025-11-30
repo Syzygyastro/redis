@@ -10,8 +10,14 @@ class Redis_Lists:
         target_list.extend(val)
         return len(target_list)
 
-    def get_list(self, key):
-        print("getting", self.lists[key])
-        return self.lists[key]
+    def lrange(self, key, start, stop):
+        print("getting", key, start, stop)
+        if key not in self.lists:
+            return []
+        target_list = self.lists[key]
+        N = len(target_list)
+        if stop == -1:
+            return target_list[start][stop]
+        return self.lists[key][start][stop+1]
 
 redis_list = Redis_Lists()
