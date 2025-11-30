@@ -96,10 +96,8 @@ class Command_Handler:
         num_to_remove = int(num_to_remove[0]) if num_to_remove else 1
         print("here")
         res = redis_list.lpop(key, num_to_remove)
-        if len(res) == 1:
-            conn.sendall(RESP_Encoder.to_bulk_string(res))  
-        else:
-            conn.sendall(RESP_Encoder.to_array(res))  
+        
+        conn.sendall(RESP_Encoder.to_array(res))  
 
 
     @staticmethod
@@ -107,7 +105,5 @@ class Command_Handler:
         key, *num_to_remove = text
         num_to_remove = int(num_to_remove[0]) if num_to_remove else 1
         res = redis_list.rpop(key, num_to_remove)
-        if len(res) == 1:
-            conn.sendall(RESP_Encoder.to_bulk_string(res))  
-        else:
-            conn.sendall(RESP_Encoder.to_array(res))
+     
+        conn.sendall(RESP_Encoder.to_array(res))
