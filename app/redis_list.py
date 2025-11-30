@@ -30,4 +30,7 @@ class Redis_Lists:
     def llen(self, key):
         return len(self.lists[key])
 
+    def lpop(self, key):
+        return self.lists[key].pop()
+
 redis_list = Redis_Lists()
