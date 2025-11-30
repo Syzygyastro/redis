@@ -27,4 +27,7 @@ class Redis_Lists:
 
         return target_list[start: stop + 1]
 
+    def llen(self, key):
+        return len(self.lists[key])
+
 redis_list = Redis_Lists()

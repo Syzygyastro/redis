@@ -21,6 +21,8 @@ class Command_Handler:
                 Command_Handler.handle_lrange(conn, text)
             case "LPUSH":
                 Command_Handler.handle_lpush(conn, text)
+            case "LLEN":
+                Command_Handler.handle_llen(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
@@ -75,6 +77,10 @@ class Command_Handler:
     def handle_lpush(conn, text):
         key, *val = text
         res = redis_list.lpush(key, val)
-        conn.sendall(RESP_Encoder.to_int(res))   
-
-
+        conn.sendall(RESP_Encoder.to_int(res))
+    
+    @staticmethod
+    def handle_llen(conn, text):
+        key = text
+        res = redis_list.llen(key)
+        conn.sendall(RESP_Encoder.to_int(res))
