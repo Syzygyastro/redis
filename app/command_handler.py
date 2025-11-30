@@ -81,6 +81,6 @@ class Command_Handler:
     
     @staticmethod
     def handle_llen(conn, text):
-        key = text
+        key = text[0]
         res = redis_list.llen(key)
         conn.sendall(RESP_Encoder.to_int(res))
