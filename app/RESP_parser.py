@@ -112,7 +112,7 @@ class RESP_Encoder:
         return f"{symbol}{inp}{crlf}".encode()   
 
     @staticmethod
-    def to_array(inp: List[Any]):
+    def to_array(inp: List):
         N = len(inp)
         if N == 0:
             return b"*0\r\n"
