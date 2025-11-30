@@ -32,9 +32,11 @@ class Redis_Lists:
 
     def lpop(self, key, num_to_remove) -> List:
         target_list = self.lists[key]
-        print(key, num_to_remove)
+        print(key, type(num_to_remove))
         res = []
         num_to_remove = min(num_to_remove, len(target_list))
+        print(key, num_to_remove)
+
         for _ in range(num_to_remove):
             res.append(target_list.pop(0))
         return res
