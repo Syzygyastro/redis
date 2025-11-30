@@ -11,8 +11,7 @@ class RESP_Parser:
             words.append(element)
             print(words, element)
             idx_start = arg.index(element.encode()) + len(element) + 2
-            print("here")
-        print("exit", words)
+        print("words:", words)
         return words
     
     @staticmethod
@@ -64,7 +63,7 @@ class RESP_Encoder:
         symbol = "$"
         crlf = "\r\n"
         if N == 0:
-           b"$-1\r\n"
+           return b"$-1\r\n"
         return f"{symbol}{N}{crlf}{inp}{crlf}".encode()
     
     @staticmethod
