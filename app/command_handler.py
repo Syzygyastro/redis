@@ -137,13 +137,19 @@ class Command_Handler:
 
     @staticmethod
     def handle_type(conn, key):
-        val = redis_map.get(key[0])
-        res = redis_type_of(val)
+        entry = redis_map.type(key[0])
+        print("hereerer", entry)
+        if not entry:
+            res = redis_type_of(entry)
+        elif entry.type == "stream":
+            res = "stream"
+        else:
+            res = redis_type_of(entry.val)
         conn.sendall(RESP_Encoder.to_simple_string(res))
 
     @staticmethod
     def handle_xadd(conn, text):
-        _, key, *kv_pairs = text
-        val = redis_map.xadd(key, list(batched(kv_pairs, 2)))
-        res = redis_type_of(val)
-        conn.sendall(RESP_Encoder.to_simple_string(res))
+        stream_key, stream_id, *kv_pairs = text
+        res = redis_map.xadd(stream_key, stream_id, list(batched(kv_pairs, 2)))
+        print("resss", res)
+        conn.sendall(RESP_Encoder.to_bulk_string(res))
