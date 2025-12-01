@@ -125,6 +125,12 @@ class RESP_Encoder:
         print("to_array", elements, b"*" + str(N).encode() + b"\r\n" + elements)
         return b"*" + str(N).encode() + b"\r\n" + elements
 
+    @staticmethod
+    def to_error(inp):
+        symbol = "-"
+        crlf = "\r\n"
+        return f"{symbol}{inp}{crlf}".encode()     
+
 
 test = b"*2\r\n$5\r\napple\r\n:42\r\n"
 

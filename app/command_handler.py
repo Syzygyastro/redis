@@ -150,6 +150,9 @@ class Command_Handler:
     @staticmethod
     def handle_xadd(conn, text):
         stream_key, stream_id, *kv_pairs = text
-        res = redis_map.xadd(stream_key, stream_id, list(batched(kv_pairs, 2)))
-        print("resss", res)
-        conn.sendall(RESP_Encoder.to_bulk_string(res))
+        print(stream_key, stream_id, kv_pairs)
+        try:
+            res = redis_map.xadd(stream_key, stream_id, list(batched(kv_pairs, 2)))
+            conn.sendall(RESP_Encoder.to_bulk_string(res))
+        except Exception as e:
+            conn.sendall(RESP_Encoder.to_error(e))

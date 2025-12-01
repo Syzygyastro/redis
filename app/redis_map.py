@@ -42,8 +42,30 @@ class Redis_Map:
         print("setting done", self.map[key])
     
     def xadd(self, stream_key, stream_id, kv_pairs):
-        self.map[stream_key] = Entry(kv_pairs, stream_id=stream_id, type="stream")
-        return stream_id
+        time, seq = stream_id.split("-")
+        print(time, seq)
+        if stream_key in self.map:
+            print(self.map, self.map[stream_key].val, self.map[stream_key].stream_id)
+        if int(time) <= 0 and int(seq) <= 0:
+            raise Exception("ERR The ID specified in XADD must be greater than 0-0") 
+        
+        if stream_key not in self.map:
+            print("here")
+
+            self.map[stream_key] = Entry(kv_pairs, stream_id=stream_id, type="stream")
+            return stream_id
+        else:
+            last_entry = self.map[stream_key]
+            if not last_entry.stream_id:
+                raise Exception("ERR Key is not stream type") 
+            last_time, last_seq = last_entry.stream_id.split("-")
+            print("last_time, last_seq", last_time, last_seq, time, seq)
+            if time > last_time or (time == last_time and seq > last_seq):
+                print("inside")
+                self.map[stream_key] = Entry(kv_pairs, stream_id=stream_id, type="stream")
+                return stream_id
+            else:
+                raise Exception(f"ERR The ID specified in XADD is equal or smaller than the target stream top item")
 
     def get(self, key):
         print("getting", key)
