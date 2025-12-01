@@ -155,4 +155,5 @@ class Command_Handler:
             res = redis_map.xadd(stream_key, stream_id, list(batched(kv_pairs, 2)))
             conn.sendall(RESP_Encoder.to_bulk_string(res))
         except Exception as e:
+            print("Error caught in xadd:", e)
             conn.sendall(RESP_Encoder.to_error(e))
