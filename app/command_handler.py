@@ -2,6 +2,7 @@ from typing import List
 from .redis_map import redis_map
 from .resp_parser import RESP_Encoder, RESP_Parser
 from .redis_list import redis_list
+from .redis_types import redis_type_of
 
 class Command_Handler:
     @staticmethod
@@ -30,6 +31,8 @@ class Command_Handler:
                 Command_Handler.handle_rpop(conn, text)
             case "BLPOP":
                 Command_Handler.handle_blpop(conn, text)
+            case "TYPE":
+                Command_Handler.handle_type(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
@@ -128,3 +131,13 @@ class Command_Handler:
         res = redis_list.blpop(key, float(expiry))
         print(res)
         conn.sendall(RESP_Encoder.to_array(res))
+
+    @staticmethod
+    def handle_type(conn, key):
+        val = redis_map.get(key[0])
+        print(val)
+        res = redis_type_of(val)
+        print(res)
+        conn.sendall(RESP_Encoder.to_simple_string(res))
+
+        

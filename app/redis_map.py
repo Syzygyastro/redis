@@ -38,8 +38,10 @@ class Redis_Map:
         print("setting done", self.map[key])
 
     def get(self, key):
+        print("getting", key)
         if key not in self.map:
             return
+        print("entering", key)
         entry = self.map[key]
         if entry.is_expired():
             return

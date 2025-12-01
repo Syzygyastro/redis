@@ -103,6 +103,7 @@ class RESP_Encoder:
     def to_simple_string(inp):
         symbol = "+"
         crlf = "\r\n"
+        
         return f"{symbol}{inp}{crlf}".encode()
     
     @staticmethod
@@ -119,7 +120,7 @@ class RESP_Encoder:
             return b"*0\r\n"
         
         N = len(inp)
-        
+
         elements = b"".join(RESP_Encoder.to_bulk_string(x) for x in inp)
         print("to_array", elements, b"*" + str(N).encode() + b"\r\n" + elements)
         return b"*" + str(N).encode() + b"\r\n" + elements
