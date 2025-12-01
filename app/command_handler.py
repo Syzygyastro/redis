@@ -1,3 +1,4 @@
+from itertools import batched
 from typing import List
 from .redis_map import redis_map
 from .resp_parser import RESP_Encoder, RESP_Parser
@@ -33,6 +34,8 @@ class Command_Handler:
                 Command_Handler.handle_blpop(conn, text)
             case "TYPE":
                 Command_Handler.handle_type(conn, text)
+            case "XADD":
+                Command_Handler.handle_xadd(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
@@ -135,9 +138,12 @@ class Command_Handler:
     @staticmethod
     def handle_type(conn, key):
         val = redis_map.get(key[0])
-        print(val)
         res = redis_type_of(val)
-        print(res)
         conn.sendall(RESP_Encoder.to_simple_string(res))
 
-        
+    @staticmethod
+    def handle_xadd(conn, text):
+        _, key, *kv_pairs = text
+        val = redis_map.xadd(key, list(batched(kv_pairs, 2)))
+        res = redis_type_of(val)
+        conn.sendall(RESP_Encoder.to_simple_string(res))

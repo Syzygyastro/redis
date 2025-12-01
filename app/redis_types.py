@@ -1,7 +1,7 @@
 type_map = {
     str:   "string",
     int:   "integer",
-    list:  "array",
+    list:  "stream",
 }
 
 def redis_type_of(value):

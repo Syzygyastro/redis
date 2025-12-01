@@ -36,6 +36,10 @@ class Redis_Map:
         print("setting:", key, val, ex, px)
         self.map[key] = Entry(val, ex, px)
         print("setting done", self.map[key])
+    
+    def xadd(self, key, kv_pairs):
+        self.map[key] = Entry(kv_pairs)
+        return key
 
     def get(self, key):
         print("getting", key)
