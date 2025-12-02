@@ -121,9 +121,19 @@ class RESP_Encoder:
         
         N = len(inp)
 
-        elements = b"".join(RESP_Encoder.to_bulk_string(x) for x in inp)
-        print("to_array", elements, b"*" + str(N).encode() + b"\r\n" + elements)
-        return b"*" + str(N).encode() + b"\r\n" + elements
+        elements: List[bytes] = []
+        for x in inp:
+            if isinstance(x, bytes):
+                elements.append(x)
+            elif isinstance(x, list):
+                elements.append(RESP_Encoder.to_array(x))
+            else:
+                if not isinstance(x, str):
+                    x = str(x)
+                elements.append(RESP_Encoder.to_bulk_string(x))
+        payload = b"".join(elements)
+        print("to_array", payload, b"*" + str(N).encode() + b"\r\n" + payload)
+        return b"*" + str(N).encode() + b"\r\n" + payload
 
     @staticmethod
     def to_error(inp):

@@ -1,8 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
 import socket
 
-from .resp_parser import RESP_Parser, RESP_Encoder
-from .command_handler import Command_Handler
+from app.resp_parser import RESP_Parser, RESP_Encoder
+from app.command_handler import Command_Handler
 
 def send_multiple(conn):
     while True:
