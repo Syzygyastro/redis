@@ -190,7 +190,12 @@ class Command_Handler:
     @staticmethod
     def handle_incr(conn, text):
         string_key = text[0]
-        res = redis_store.incr(string_key)
-        conn.sendall(RESP_Encoder.to_int(res))
+        try:
+            res = redis_store.incr(string_key)
+            conn.sendall(RESP_Encoder.to_int(res))
+        except Exception as e:
+            conn.sendall(RESP_Encoder.to_error(e))
+
+        
 
 

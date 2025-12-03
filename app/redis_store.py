@@ -35,7 +35,7 @@ class Redis_Store:
         else:
             val = entry.val
             if not val.isnumeric():
-                return -1
+                raise Exception("value is not an integer or out of range")
             val = int(val) + 1
             self.set(key, str(val))
             return val
