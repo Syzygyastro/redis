@@ -206,4 +206,4 @@ class Command_Handler:
 
     @staticmethod
     def handle_exec(conn, text):
-        conn.sendall(RESP_Encoder.to_error("-ERR EXEC without MULTI"))
+        conn.sendall(RESP_Encoder.to_error("ERR EXEC without MULTI"))
