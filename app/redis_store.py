@@ -145,19 +145,22 @@ class Redis_Store:
         is_empty_bulk = Redis_Store.is_empty_bulk
         is_empty_single = Redis_Store.is_empty_single
         is_expired = Redis_Store.is_expired
-
+        parse_stream_ids = Redis_Store.parse_stream_ids
+        
         if not is_empty_bulk(res):
             return res
+        
+        parsed_stream_ids = self.parse_stream_ids(stream_keys, stream_ids) 
         
         res = []
         start = time.time()
         while is_empty_bulk(res) and not is_expired(start, expiry):
-            for key, id in zip(stream_keys, stream_ids):
+            for key, id in zip(stream_keys, parsed_stream_ids):
                 ret = self.xread(key, id)
                 if not is_empty_single(ret):
                     res.extend(ret)
                     return res
-            time.sleep(0.05)
+            time.sleep(0.2)
 
         return res if res else None
     
@@ -171,6 +174,23 @@ class Redis_Store:
         if isinstance(entry, String_Object) and entry.is_expired():
             return "none"
         return redis_type_of(entry)
+
+    def parse_stream_ids(self, stream_keys, stream_ids):
+        ret = []
+        for key, id in zip(stream_keys, stream_ids):
+            if id == "$":
+                entry = self._get_stream(key)
+                if not entry:
+                    ret.append("0-0")
+                else:
+                    if entry.last_id:
+                        ret.append(entry.last_id)
+                    else:
+                        ret.append("0-0")
+            else:
+                ret.append(id)
+        return ret
+
 
     @staticmethod
     def is_empty_bulk(res):
@@ -270,13 +290,16 @@ class Redis_Store:
     @staticmethod
     def resolve_xread_stream_id(entry: Stream_Object, stream_id):
         if stream_id == "$" :
+            print("here $", entry.last_id)
+            print(entry.last_id)
             if entry.last_id:
-                time_part, seq_part = entry.last_id
+                print("entry.lastid", entry.last_id)
+                time_part, seq_part = entry.last_id.split("-")
             else:
                 time_part, seq_part = 0, 0
         else:
             time_part, seq_part = stream_id.split("-")
-
+        print("printingggg", time_part, seq_part)
         return int(time_part), int(seq_part)
 
     @staticmethod
