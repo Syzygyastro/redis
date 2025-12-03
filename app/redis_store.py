@@ -1,7 +1,8 @@
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from app.redis_types import List_Object, Stream_Object, String_Object, redis_type_of
+from app.redis_types import List_Object, Stream_Object, String_Object, redis_type_of, Redis_Object
+
 
 
 class Redis_Store:
@@ -9,8 +10,14 @@ class Redis_Store:
     MAX_SEQ = 18446744073709551615
 
     def __init__(self) -> None:
-        self.map: Dict[Any, Any] = {}
+        self.map: Dict[str, Redis_Object] = {}
+        self.in_transaction = False
+        self.command_queue = []
 
+    def multi(self):
+        self.in_transaction = True
+        return "OK"
+    
     # String operations
     def set(self, key: str, val: str, ex=None, px=None):
         print("setting:", key, val, ex, px)

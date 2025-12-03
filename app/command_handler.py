@@ -4,9 +4,41 @@ from app.redis_store import redis_store
 from app.resp_parser import RESP_Encoder, RESP_Parser
 
 class Command_Handler:
+
+    META_COMMANDS = set(["MULTI", "EXEC"])
+
+    def __init__(self) -> None:
+        print("NEW INIT")
+        self.in_transaction = False
+        self.command_queue = []
+        
+
+    def handle_command(self, conn, command, text):
+        print("Handling Command:", command, text, self.in_transaction, self.command_queue)
+        if self.in_transaction:
+            if command.upper() not in Command_Handler.META_COMMANDS:
+                self.command_queue.append(command)
+                conn.sendall(RESP_Encoder.to_simple_string("OK"))
+            elif command.upper() == "EXEC":
+                for command in self.command_queue:
+                    Command_Handler.map_to_handler(conn, command, text)
+                self.in_transaction = False
+                print(RESP_Encoder.to_array([]))
+                conn.sendall(RESP_Encoder.to_array([]))
+            else:
+                conn.sendall(RESP_Encoder.to_error("ERR MULTI already open"))
+        else:
+            if command.upper() == "MULTI":
+                self.in_transaction = True
+                self.command_queue = []
+                conn.sendall(RESP_Encoder.to_simple_string("OK"))
+            elif command.upper() == "EXEC":
+                conn.sendall(RESP_Encoder.to_error("ERR EXEC without MULTI"))
+            else:
+                Command_Handler.map_to_handler(conn, command, text)
+    
     @staticmethod
-    def handle_command(conn, command, text):
-        print("Handling Command:", command, text)
+    def map_to_handler(conn, command, text):
         match command.upper():
             case "ECHO":
                 Command_Handler.handle_echo(conn, text)
