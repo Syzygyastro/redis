@@ -6,7 +6,7 @@ from app.resp_parser import RESP_Encoder, RESP_Parser
 
 
 class Command_Handler:
-    META_COMMANDS = {"MULTI", "EXEC"}
+    META_COMMANDS = {"MULTI", "EXEC", "DISCARD"}
 
     def __init__(self) -> None:
         self.in_transaction = False
@@ -28,6 +28,10 @@ class Command_Handler:
             conn.sendall(RESP_Encoder.to_error("ERR EXEC without MULTI"))
             return
 
+        if command.upper() == "DISCARD":
+            conn.sendall(RESP_Encoder.to_error("ERR DISCARD without MULTI"))
+            return
+
         try:
             result = self.process_command(command, text)
             Command_Handler.send_response(conn, command, result)
@@ -39,6 +43,12 @@ class Command_Handler:
         uppercase_command = command.upper()
         if uppercase_command == "MULTI":
             conn.sendall(RESP_Encoder.to_error("ERR MULTI calls can't be nested"))
+            return
+        
+        if uppercase_command == "DISCARD":
+            self.in_transaction = False
+            self.command_queue = []
+            conn.sendall(RESP_Encoder.to_simple_string("OK"))
             return
 
         if uppercase_command == "EXEC":
