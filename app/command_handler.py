@@ -42,6 +42,8 @@ class Command_Handler:
                 Command_Handler.handle_incr(conn, text)
             case "MULTI":
                 Command_Handler.handle_multi(conn, text)
+            case "EXEC":
+                Command_Handler.handle_exec(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
@@ -201,3 +203,7 @@ class Command_Handler:
     @staticmethod
     def handle_multi(conn, text):
         conn.sendall(RESP_Encoder.to_simple_string("OK"))
+
+    @staticmethod
+    def handle_exec(conn, text):
+        conn.sendall(RESP_Encoder.to_error("-ERR EXEC without MULTI"))
