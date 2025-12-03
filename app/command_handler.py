@@ -18,12 +18,11 @@ class Command_Handler:
         if self.in_transaction:
             if command.upper() not in Command_Handler.META_COMMANDS:
                 self.command_queue.append(command)
-                conn.sendall(RESP_Encoder.to_simple_string("OK"))
+                conn.sendall(RESP_Encoder.to_simple_string("QUEUED"))
             elif command.upper() == "EXEC":
                 for command in self.command_queue:
                     Command_Handler.map_to_handler(conn, command, text)
                 self.in_transaction = False
-                print(RESP_Encoder.to_array([]))
                 conn.sendall(RESP_Encoder.to_array([]))
             else:
                 conn.sendall(RESP_Encoder.to_error("ERR MULTI already open"))
