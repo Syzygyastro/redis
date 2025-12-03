@@ -1,83 +1,136 @@
 from itertools import batched
+from typing import Any, List, Optional
 
 from app.redis_store import redis_store
 from app.resp_parser import RESP_Encoder, RESP_Parser
 
-class Command_Handler:
 
-    META_COMMANDS = set(["MULTI", "EXEC"])
+class Command_Handler:
+    META_COMMANDS = {"MULTI", "EXEC"}
 
     def __init__(self) -> None:
-        print("NEW INIT")
         self.in_transaction = False
-        self.command_queue = []
-        
+        self.command_queue: List[tuple[str, List[str]]] = []
 
     def handle_command(self, conn, command, text):
         print("Handling Command:", command, text, self.in_transaction, self.command_queue)
+
         if self.in_transaction:
-            if command.upper() not in Command_Handler.META_COMMANDS:
-                self.command_queue.append(command)
-                conn.sendall(RESP_Encoder.to_simple_string("QUEUED"))
-            elif command.upper() == "EXEC":
-                for command in self.command_queue:
-                    Command_Handler.map_to_handler(conn, command, text)
-                self.in_transaction = False
-                conn.sendall(RESP_Encoder.to_array([]))
-            else:
-                conn.sendall(RESP_Encoder.to_error("ERR MULTI already open"))
-        else:
-            if command.upper() == "MULTI":
-                self.in_transaction = True
-                self.command_queue = []
-                conn.sendall(RESP_Encoder.to_simple_string("OK"))
-            elif command.upper() == "EXEC":
-                conn.sendall(RESP_Encoder.to_error("ERR EXEC without MULTI"))
-            else:
-                Command_Handler.map_to_handler(conn, command, text)
-    
-    @staticmethod
-    def map_to_handler(conn, command, text):
-        match command.upper():
-            case "ECHO":
-                Command_Handler.handle_echo(conn, text)
-            case "PING":
-                Command_Handler.handle_ping(conn)
-            case "SET":
-                Command_Handler.handle_set(conn, text)
-            case "GET":
-                Command_Handler.handle_get(conn, text)
-            case "RPUSH":
-                Command_Handler.handle_rpush(conn, text)
-            case "LRANGE":
-                Command_Handler.handle_lrange(conn, text)
-            case "LPUSH":
-                Command_Handler.handle_lpush(conn, text)
-            case "LLEN":
-                Command_Handler.handle_llen(conn, text)
-            case "LPOP":
-                Command_Handler.handle_lpop(conn, text)
-            case "RPOP":
-                Command_Handler.handle_rpop(conn, text)
-            case "BLPOP":
-                Command_Handler.handle_blpop(conn, text)
-            case "TYPE":
-                Command_Handler.handle_type(conn, text)
-            case "XADD":
-                Command_Handler.handle_xadd(conn, text)
-            case "XRANGE":
-                Command_Handler.handle_xrange(conn, text)
-            case "XREAD":
-                Command_Handler.handle_xread(conn, text)
-            case "INCR":
-                Command_Handler.handle_incr(conn, text)
-            case "MULTI":
-                Command_Handler.handle_multi(conn, text)
-            case "EXEC":
-                Command_Handler.handle_exec(conn, text)
+            return self._handle_transaction(conn, command, text)
+
+        if command.upper() == "MULTI":
+            self.in_transaction = True
+            self.command_queue = []
+            conn.sendall(RESP_Encoder.to_simple_string("OK"))
+            return
+
+        if command.upper() == "EXEC":
+            conn.sendall(RESP_Encoder.to_error("ERR EXEC without MULTI"))
+            return
+
+        try:
+            result = self.process_command(command, text)
+            Command_Handler.send_response(conn, command, result)
+        except Exception as e:
+            print("Command error:", command, e)
+            conn.sendall(RESP_Encoder.to_error(e))
+
+    def _handle_transaction(self, conn, command, text):
+        uppercase_command = command.upper()
+        if uppercase_command == "MULTI":
+            conn.sendall(RESP_Encoder.to_error("ERR MULTI calls can't be nested"))
+            return
+
+        if uppercase_command == "EXEC":
+            responses = []
+            for queued_command, queued_text in self.command_queue:
+                try:
+                    result = self.process_command(queued_command, queued_text)
+                    responses.append(Command_Handler.encode_response(queued_command, result))
+                except Exception as e:
+                    print("Queued command error:", e)
+                    responses.append(RESP_Encoder.to_error(e))
+            self.in_transaction = False
+            self.command_queue = []
+            conn.sendall(RESP_Encoder.to_array(responses))
+            return
+
+        self.command_queue.append((command, text))
+        conn.sendall(RESP_Encoder.to_simple_string("QUEUED"))
 
     @staticmethod
-    def handle_set(conn, text):
+    def process_command(command, text):
+        match command.upper():
+            case "ECHO":
+                return Command_Handler.handle_echo(text)
+            case "PING":
+                return Command_Handler.handle_ping(text)
+            case "SET":
+                return Command_Handler.handle_set(text)
+            case "GET":
+                return Command_Handler.handle_get(text)
+            case "RPUSH":
+                return Command_Handler.handle_rpush(text)
+            case "LRANGE":
+                return Command_Handler.handle_lrange(text)
+            case "LPUSH":
+                return Command_Handler.handle_lpush(text)
+            case "LLEN":
+                return Command_Handler.handle_llen(text)
+            case "LPOP":
+                return Command_Handler.handle_lpop(text)
+            case "RPOP":
+                return Command_Handler.handle_rpop(text)
+            case "BLPOP":
+                return Command_Handler.handle_blpop(text)
+            case "TYPE":
+                return Command_Handler.handle_type(text)
+            case "XADD":
+                return Command_Handler.handle_xadd(text)
+            case "XRANGE":
+                return Command_Handler.handle_xrange(text)
+            case "XREAD":
+                return Command_Handler.handle_xread(text)
+            case "INCR":
+                return Command_Handler.handle_incr(text)
+            case _:
+                raise Exception(f"ERR unsupported command {command}")
+
+    @staticmethod
+    def send_response(conn, command, result):
+        payload = Command_Handler.encode_response(command, result)
+        conn.sendall(payload)
+
+    @staticmethod
+    def encode_response(command, result):
+        cmd = command.upper()
+        if isinstance(result, bytes):
+            return result
+        if cmd in {"PING", "SET", "TYPE"}:
+            return RESP_Encoder.to_simple_string(result)
+        if cmd in {"ECHO", "GET"}:
+            if result is None:
+                return RESP_Encoder.to_bulk_string("")
+            return RESP_Encoder.to_bulk_string(result)
+        if cmd in {"RPUSH", "LPUSH", "LLEN", "INCR"}:
+            return RESP_Encoder.to_int(result)
+        if cmd in {"LRANGE", "XRANGE", "XREAD"}:
+            return RESP_Encoder.to_array(result)
+        if cmd in {"LPOP", "RPOP"}:
+            values = result or []
+            if len(values) == 1:
+                return RESP_Encoder.to_bulk_string(values[0])
+            return RESP_Encoder.to_array(values)
+        if cmd == "BLPOP":
+            if result is None:
+                return RESP_Encoder.to_array(None)
+            return RESP_Encoder.to_array(list(result))
+        if cmd == "XADD":
+            return RESP_Encoder.to_bulk_string(result)
+        return RESP_Encoder.to_bulk_string("")
+
+    @staticmethod
+    def handle_set(text):
         key, val, *expiry = text
         if not expiry:
             redis_store.set(key, val)
@@ -90,77 +143,60 @@ class Command_Handler:
             else:
                 print("Unit not identified")
 
-        conn.sendall(RESP_Encoder.to_simple_string("OK"))
+        return "OK"
 
     @staticmethod
-    def handle_get(conn, text):
+    def handle_get(text):
         entry = redis_store.get(*text)
         if not entry:
-            conn.sendall(RESP_Encoder.to_bulk_string(""))
-            return
-        conn.sendall(RESP_Encoder.to_bulk_string(entry.val))
+            return None
+        return entry.val
 
     @staticmethod
-    def handle_echo(conn, text):
-        conn.sendall(RESP_Encoder.to_bulk_string("".join(text)))
+    def handle_echo(text):
+        return "".join(text)
 
     @staticmethod
-    def handle_ping(conn):
-        conn.sendall(RESP_Encoder.to_simple_string("PONG"))
+    def handle_ping(text):
+        return "PONG"
 
     @staticmethod
-    def handle_rpush(conn, text):
+    def handle_rpush(text):
         key, *val = text
-        res = redis_store.rpush(key, val)
-        conn.sendall(RESP_Encoder.to_int(res))
+        return redis_store.rpush(key, val)
 
     @staticmethod
-    def handle_lrange(conn, text):
+    def handle_lrange(text):
         key, start, end = text
         print(key, start, end)
         res = redis_store.lrange(key, int(start), int(end))
         print("result:", res)
-        if not res:
-            conn.sendall(RESP_Encoder.to_array(res))
-            return
-        conn.sendall(RESP_Encoder.to_array(res))
+        return res
 
     @staticmethod
-    def handle_lpush(conn, text):
+    def handle_lpush(text):
         key, *val = text
-        res = redis_store.lpush(key, val)
-        conn.sendall(RESP_Encoder.to_int(res))
+        return redis_store.lpush(key, val)
     
     @staticmethod
-    def handle_llen(conn, text):
+    def handle_llen(text):
         key = text[0]
-        res = redis_store.llen(key)
-        conn.sendall(RESP_Encoder.to_int(res))
+        return redis_store.llen(key)
 
     @staticmethod
-    def handle_lpop(conn, text):
+    def handle_lpop(text):
         key, *num_to_remove = text
         num_to_remove = int(num_to_remove[0]) if num_to_remove else 1
-        res = redis_store.lpop(key, num_to_remove)
-        if len(res) == 1:
-            conn.sendall(RESP_Encoder.to_bulk_string(res[0]))  
-        else:
-            conn.sendall(RESP_Encoder.to_array(res))
-
+        return redis_store.lpop(key, num_to_remove)
 
     @staticmethod
-    def handle_rpop(conn, text):
+    def handle_rpop(text):
         key, *num_to_remove = text
         num_to_remove = int(num_to_remove[0]) if num_to_remove else 1
-        res = redis_store.rpop(key, num_to_remove)
-        if len(res) == 1:
-            conn.sendall(RESP_Encoder.to_bulk_string(res[0]))  
-        else:
-            conn.sendall(RESP_Encoder.to_array(res))
+        return redis_store.rpop(key, num_to_remove)
     
-
     @staticmethod
-    def handle_blpop(conn, text):
+    def handle_blpop(text):
         '''
         blocking left pop: until either ele available or expiry reached. 
         -> 0 = indefinite blocking. n seconds.
@@ -172,37 +208,29 @@ class Command_Handler:
         key, expiry = text
         res = redis_store.blpop(key, float(expiry))
         print(res)
-        conn.sendall(RESP_Encoder.to_array(res))
+        return res
 
     @staticmethod
-    def handle_type(conn, key):
-        res = redis_store.type(key[0])
-        conn.sendall(RESP_Encoder.to_simple_string(res))
+    def handle_type(text):
+        return redis_store.type(text[0])
 
     @staticmethod
-    def handle_xadd(conn, text):
+    def handle_xadd(text):
         stream_key, stream_id, *kv_pairs = text
         print(stream_key, stream_id, kv_pairs)
         try:
-            res = redis_store.xadd(stream_key, stream_id, list(batched(kv_pairs, 2)))
-            conn.sendall(RESP_Encoder.to_bulk_string(res))
+            return redis_store.xadd(stream_key, stream_id, list(batched(kv_pairs, 2)))
         except Exception as e:
-            print("Error caught in xadd:", e)
-            conn.sendall(RESP_Encoder.to_error(e))
+            raise e
     
     @staticmethod
-    def handle_xrange(conn, text):
+    def handle_xrange(text):
         stream_key, start_id, end_id = text
         print(stream_key, start_id, end_id)
-        res = redis_store.xrange(stream_key, start_id, end_id)
-        conn.sendall(RESP_Encoder.to_array(res))
-
+        return redis_store.xrange(stream_key, start_id, end_id)
 
     @staticmethod
-    def handle_xread(conn, text):
-        # BLOCK <milliseconds> STREAMS <key1><key2>...<id1><id2>...
-        # STREAMS <key1><key2>...<id1><id2>...
-        # id can be $ which means max id basically
+    def handle_xread(text):
         xread_type = text[0].upper()
         if xread_type == "BLOCK":
             _, expiry, _, *keys_ids = text
@@ -210,31 +238,16 @@ class Command_Handler:
             keys = keys_ids[:N//2]
             ids = keys_ids[N//2:]
             print("Inside Block xread:", xread_type, keys, ids)
-            res = redis_store.bulk_block_xread(keys, ids, int(expiry))
+            return redis_store.bulk_block_xread(keys, ids, int(expiry))
         else:
             _, *keys_ids = text
             N = len(keys_ids)
             keys = keys_ids[:N//2]
             ids = keys_ids[N//2:]
             print(xread_type, keys, ids)
-            res = redis_store.bulk_xread(keys, ids)
-        print("final res:", res)
-        conn.sendall(RESP_Encoder.to_array(res))
-
+            return redis_store.bulk_xread(keys, ids)
 
     @staticmethod
-    def handle_incr(conn, text):
+    def handle_incr(text):
         string_key = text[0]
-        try:
-            res = redis_store.incr(string_key)
-            conn.sendall(RESP_Encoder.to_int(res))
-        except Exception as e:
-            conn.sendall(RESP_Encoder.to_error(e))
-    
-    @staticmethod
-    def handle_multi(conn, text):
-        conn.sendall(RESP_Encoder.to_simple_string("OK"))
-
-    @staticmethod
-    def handle_exec(conn, text):
-        conn.sendall(RESP_Encoder.to_error("ERR EXEC without MULTI"))
+        return redis_store.incr(string_key)
