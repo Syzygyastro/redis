@@ -90,7 +90,7 @@ class List_Object(Redis_Object):
 class Stream_Object(Redis_Object):
     def __init__(self) -> None:
         self.last_id: Optional[str] = None
-        self.sorted_dict: "SortedDict[Tuple[int, int], Tuple[str, List[Tuple[str, str]]]]" = SortedDict()
+        self.sorted_dict: SortedDict[Tuple[int, int], Tuple[str, List[Tuple[str, str]]]] = SortedDict()
 
     def add(self, stream_id: str, kv_pairs: List[Tuple[str, str]]) -> str:
         key = Stream_Object.parse_id(stream_id)
