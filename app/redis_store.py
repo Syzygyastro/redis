@@ -111,12 +111,7 @@ class Redis_Store:
         print("XRANGE params:", stream_key, start_time, start_seq, end_time, end_seq)
         matches = entry.range((start_time, start_seq), (end_time, end_seq))
         # print("MATCHES", matches)
-        formatted = []
-        for entry_id, kv_pairs in matches:
-            flat_pairs: List[str] = []
-            for field, value in kv_pairs:
-                flat_pairs.extend([field, value])
-            formatted.append([entry_id, flat_pairs])
+        formatted = Redis_Store.stream_matches_to_formatted(matches)
         return formatted
     
     def xread(self, stream_key, stream_id):
@@ -132,13 +127,9 @@ class Redis_Store:
         print("MATCHES", matches)
 
         key_results = []
-        formatted = []
-        for entry_id, kv_pairs in matches:
-            flat_pairs: List[str] = []
-            for field, value in kv_pairs:
-                flat_pairs.extend([field, value])
-            formatted.append([entry_id, flat_pairs])
+        formatted = Redis_Store.stream_matches_to_formatted(matches)
         key_results.append([stream_key, formatted])
+
         return key_results
 
     # Type lookup
@@ -150,6 +141,16 @@ class Redis_Store:
         if isinstance(entry, String_Object) and entry.is_expired():
             return "none"
         return redis_type_of(entry)
+
+    @staticmethod
+    def stream_matches_to_formatted(matches):
+        formatted = []
+        for entry_id, kv_pairs in matches:
+            flat_pairs: List[str] = []
+            for field, value in kv_pairs:
+                flat_pairs.extend([field, value])
+            formatted.append([entry_id, flat_pairs])
+        return formatted
 
     @staticmethod
     def autogenerate(stream_id, entry: Optional[Stream_Object]):

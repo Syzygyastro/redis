@@ -160,10 +160,17 @@ class Command_Handler:
         res = redis_store.xrange(stream_key, start_id, end_id)
         conn.sendall(RESP_Encoder.to_array(res))
 
+
     @staticmethod
     def handle_xread(conn, text):
-        type, key, id = text
-        print(type, key, id)
-        res = redis_store.xread(key, id)
+        type, *keys_ids = text
+        N = len(keys_ids)
+        keys = keys_ids[:N//2]
+        ids = keys_ids[N//2:]
+        print(type, keys, ids)
+        res = []
+        for key, id in zip(keys, ids):
+            res.extend(redis_store.xread(key, id))
+
         conn.sendall(RESP_Encoder.to_array(res))   
     
