@@ -144,17 +144,21 @@ class Redis_Store:
         res = self.bulk_xread(stream_keys, stream_ids)
         is_empty_bulk = Redis_Store.is_empty_bulk
         is_empty_single = Redis_Store.is_empty_single
+        is_expired = Redis_Store.is_expired
+
         if not is_empty_bulk(res):
             return res
+        
         res = []
         start = time.time()
-        while is_empty_bulk(res) and ((time.time() - start) * 1000 < expiry):
+        while is_empty_bulk(res) and is_expired(start, expiry):
             for key, id in zip(stream_keys, stream_ids):
                 ret = self.xread(key, id)
                 if not is_empty_single(ret):
                     res.extend(ret)
                     return res
             time.sleep(0.05)
+            
         return res if res else None
     
 
@@ -185,6 +189,13 @@ class Redis_Store:
         if len(vals) == 0:
             return True
         return False
+    
+    @staticmethod
+    def is_expired(start, expiry):
+        if expiry == 0:
+            return False
+        return (time.time() - start) * 1000 < expiry
+        
     
     @staticmethod
     def stream_matches_to_formatted(matches):
