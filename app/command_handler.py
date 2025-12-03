@@ -38,6 +38,8 @@ class Command_Handler:
                 Command_Handler.handle_xrange(conn, text)
             case "XREAD":
                 Command_Handler.handle_xread(conn, text)
+            case "INCR":
+                Command_Handler.handle_incr(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
@@ -163,9 +165,9 @@ class Command_Handler:
 
     @staticmethod
     def handle_xread(conn, text):
-        print(text)
         # BLOCK <milliseconds> STREAMS <key1><key2>...<id1><id2>...
         # STREAMS <key1><key2>...<id1><id2>...
+        # id can be $ which means max id basically
         xread_type = text[0].upper()
         if xread_type == "BLOCK":
             _, expiry, _, *keys_ids = text
@@ -183,3 +185,12 @@ class Command_Handler:
             res = redis_store.bulk_xread(keys, ids)
         print("final res:", res)
         conn.sendall(RESP_Encoder.to_array(res))
+
+
+    @staticmethod
+    def handle_incr(conn, text):
+        string_key = text[0]
+        res = redis_store.incr(string_key)
+        conn.sendall(RESP_Encoder.to_int(res))
+
+

@@ -12,7 +12,7 @@ class Redis_Store:
         self.map: Dict[Any, Any] = {}
 
     # String operations
-    def set(self, key, val, ex=None, px=None):
+    def set(self, key: str, val: str, ex=None, px=None):
         print("setting:", key, val, ex, px)
         self.map[key] = String_Object(val, ex=ex, px=px)
         print("setting done:", self.map[key])
@@ -25,6 +25,20 @@ class Redis_Store:
         if entry.is_expired():
             return
         return entry
+    
+    def incr(self, key):
+        print("incr", key)
+        entry = self.get(key)
+        if not entry:
+            self.set(key, "1")
+            return 1
+        else:
+            val = entry.val
+            if not val.isnumeric():
+                return -1
+            val = int(val) + 1
+            self.set(key, str(val))
+            return val
 
     # List operations
     def _get_list(self, key, create: bool) -> Optional[List_Object]:
