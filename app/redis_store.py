@@ -194,7 +194,7 @@ class Redis_Store:
     def is_expired(start, expiry):
         if expiry == 0:
             return False
-        return (time.time() - start) * 1000 < expiry
+        return (time.time() - start) * 1000 > expiry
         
     
     @staticmethod
