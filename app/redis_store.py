@@ -122,7 +122,7 @@ class Redis_Store:
         print("after", entry)
         if not entry:
             return []
-        time, seq = Redis_Store.resolve_xread_stream_id(stream_id)
+        time, seq = Redis_Store.resolve_xread_stream_id(entry, stream_id)
         print("xread", time, seq)
         matches = entry.range(start=(time, seq + 1))
         print("MATCHES", matches)
