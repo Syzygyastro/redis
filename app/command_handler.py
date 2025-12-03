@@ -36,6 +36,8 @@ class Command_Handler:
                 Command_Handler.handle_xadd(conn, text)
             case "XRANGE":
                 Command_Handler.handle_xrange(conn, text)
+            case "XREAD":
+                Command_Handler.handle_xread(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
@@ -157,3 +159,11 @@ class Command_Handler:
         print(stream_key, start_id, end_id)
         res = redis_store.xrange(stream_key, start_id, end_id)
         conn.sendall(RESP_Encoder.to_array(res))
+
+    @staticmethod
+    def handle_xread(conn, text):
+        type, key, id = text
+        print(type, key, id)
+        res = redis_store.xread(key, id)
+        conn.sendall(RESP_Encoder.to_array(res))   
+    

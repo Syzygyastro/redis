@@ -4,13 +4,13 @@ import socket
 from app.resp_parser import RESP_Parser, RESP_Encoder
 from app.command_handler import Command_Handler
 
-def send_multiple(conn):
+def send_multiple(conn: socket.socket):
     while True:
         data = conn.recv(1024)
         command, *text = RESP_Parser.from_array(data)
         Command_Handler.handle_command(conn, command, text)
 
-def run_app(server_socket, workers):
+def run_app(server_socket: socket.socket, workers: int):
     with ThreadPoolExecutor(max_workers=workers) as executor:
         while True:
             conn, _ = server_socket.accept()

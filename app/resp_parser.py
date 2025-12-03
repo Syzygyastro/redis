@@ -1,9 +1,9 @@
-from typing import Any, List
+from typing import Any, List, Optional, Tuple, ByteString
 
 
 class RESP_Parser:
     @staticmethod
-    def from_array(inp):
+    def from_array(inp: ByteString) -> List[str]:
         arg = inp[1:]
         N = RESP_Parser.number_of_elements(arg)
         idx_start = arg.index(b"\r\n") + 2
@@ -50,7 +50,7 @@ class RESP_Parser:
     #     return words
        
     @staticmethod
-    def number_of_elements(arg):
+    def number_of_elements(arg: ByteString):
         i = 0
         num = 0
         while i < len(arg)-1 and RESP_Parser.is_digit_byte(arg[i]):
@@ -86,12 +86,12 @@ class RESP_Parser:
         return content.decode()
 
     @staticmethod
-    def is_digit_byte(b):
+    def is_digit_byte(b: int):
         return 48 <= b <= 57
 
 class RESP_Encoder:
     @staticmethod
-    def to_bulk_string(inp):
+    def to_bulk_string(inp: str) -> ByteString:
         N = len(inp)
         symbol = "$"
         crlf = "\r\n"
@@ -100,20 +100,20 @@ class RESP_Encoder:
         return f"{symbol}{N}{crlf}{inp}{crlf}".encode()
     
     @staticmethod
-    def to_simple_string(inp):
+    def to_simple_string(inp: str):
         symbol = "+"
         crlf = "\r\n"
         
         return f"{symbol}{inp}{crlf}".encode()
     
     @staticmethod
-    def to_int(inp):
+    def to_int(inp: int):
         symbol = ":"
         crlf = "\r\n"
         return f"{symbol}{inp}{crlf}".encode()   
 
     @staticmethod
-    def to_array(inp: List):
+    def to_array(inp: Optional[List[Any]]):
         if inp is None:
             return b"*-1\r\n"
         if not inp:

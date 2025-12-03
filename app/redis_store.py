@@ -69,15 +69,16 @@ class Redis_Store:
             return []
         return target.rpop(num_to_remove)
 
-    def blpop(self, key, expiry: float):
+    def blpop(self, key, expiry: float) -> Optional[List]:
         target = self._get_list(key, True)
         res = target.blpop(expiry) if target else None
         if res is None:
             return None
-        return (key, res)
+        return [key, res]
 
     # Stream operations
     def _get_stream(self, key) -> Optional[Stream_Object]:
+        print(self.map)
         entry = self.map.get(key)
         if isinstance(entry, Stream_Object):
             return entry
@@ -109,6 +110,7 @@ class Redis_Store:
 
         print("XRANGE params:", stream_key, start_time, start_seq, end_time, end_seq)
         matches = entry.range((start_time, start_seq), (end_time, end_seq))
+        # print("MATCHES", matches)
         formatted = []
         for entry_id, kv_pairs in matches:
             flat_pairs: List[str] = []
@@ -116,6 +118,28 @@ class Redis_Store:
                 flat_pairs.extend([field, value])
             formatted.append([entry_id, flat_pairs])
         return formatted
+    
+    def xread(self, stream_key, stream_id):
+        print("inside")
+        entry = self._get_stream(stream_key)
+        print("after", entry)
+        if not entry:
+            return []
+        print("hereerere")
+        time, seq = Redis_Store.resolve_start_stream_id(stream_id)
+        print("xread", time, seq)
+        matches = entry.range(start=(time, seq))
+        print("MATCHES", matches)
+
+        key_results = []
+        formatted = []
+        for entry_id, kv_pairs in matches:
+            flat_pairs: List[str] = []
+            for field, value in kv_pairs:
+                flat_pairs.extend([field, value])
+            formatted.append([entry_id, flat_pairs])
+        key_results.append([stream_key, formatted])
+        return key_results
 
     # Type lookup
     def type(self, key):

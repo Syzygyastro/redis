@@ -98,9 +98,11 @@ class Stream_Object(Redis_Object):
         self.last_id = stream_id
         return stream_id
 
-    def range(self, start: Tuple[int, int], end: Tuple[int, int]) -> List[Tuple[str, List[Tuple[str, str]]]]:
+    def range(self, start: Tuple[int, int], end: Optional[Tuple[int, int]]=None) -> List[Tuple[str, List[Tuple[str, str]]]]:
         res: List[Tuple[str, List[Tuple[str, str]]]] = []
+        print(self.sorted_dict)
         for key in self.sorted_dict.irange(start, end):
+            print(key, self.sorted_dict[key])
             res.append(self.sorted_dict[key])
         return res
 
