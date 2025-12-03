@@ -122,7 +122,7 @@ class Redis_Store:
         print("after", entry)
         if not entry:
             return []
-        time, seq = Redis_Store.resolve_start_stream_id(stream_id)
+        time, seq = Redis_Store.resolve_xread_stream_id(stream_id)
         print("xread", time, seq)
         matches = entry.range(start=(time, seq + 1))
         print("MATCHES", matches)
@@ -259,10 +259,23 @@ class Redis_Store:
             return 0, 0
         if stream_id == "+":
             return Redis_Store.MAX_SEQ, Redis_Store.MAX_SEQ
+
         if "-" in stream_id:
             time_part, seq_part = stream_id.split("-")
         else:
             time_part, seq_part = stream_id, 0
+
+        return int(time_part), int(seq_part)
+
+    @staticmethod
+    def resolve_xread_stream_id(entry: Stream_Object, stream_id):
+        if stream_id == "$" :
+            if entry.last_id:
+                time_part, seq_part = entry.last_id
+            else:
+                time_part, seq_part = 0, 0
+        else:
+            time_part, seq_part = stream_id.split("-")
 
         return int(time_part), int(seq_part)
 
