@@ -40,6 +40,8 @@ class Command_Handler:
                 Command_Handler.handle_xread(conn, text)
             case "INCR":
                 Command_Handler.handle_incr(conn, text)
+            case "MULTI":
+                Command_Handler.handle_multi(conn, text)
 
     @staticmethod
     def handle_set(conn, text):
@@ -195,7 +197,7 @@ class Command_Handler:
             conn.sendall(RESP_Encoder.to_int(res))
         except Exception as e:
             conn.sendall(RESP_Encoder.to_error(e))
-
-        
-
-
+    
+    @staticmethod
+    def handle_multi(conn, text):
+        conn.sendall(RESP_Encoder.to_simple_string("OK"))
