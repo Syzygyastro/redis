@@ -78,9 +78,11 @@ class Redis_Store:
 
     # Stream operations
     def _get_stream(self, key) -> Optional[Stream_Object]:
-        print(self.map)
+        print(self.map, key)
         entry = self.map.get(key)
+        print(entry, type(entry))
         if isinstance(entry, Stream_Object):
+            print("returning")
             return entry
         return None
 
@@ -115,15 +117,14 @@ class Redis_Store:
         return formatted
     
     def xread(self, stream_key, stream_id):
-        print("inside")
+        print("inside", stream_key)
         entry = self._get_stream(stream_key)
         print("after", entry)
         if not entry:
             return []
-        print("hereerere")
         time, seq = Redis_Store.resolve_start_stream_id(stream_id)
         print("xread", time, seq)
-        matches = entry.range(start=(time, seq))
+        matches = entry.range(start=(time, seq + 1))
         print("MATCHES", matches)
 
         key_results = []
@@ -131,6 +132,31 @@ class Redis_Store:
         key_results.append([stream_key, formatted])
 
         return key_results
+
+    def bulk_xread(self, stream_keys: List[str], stream_ids: List[str]):
+        res = []
+        for key, id in zip(stream_keys, stream_ids):
+            res.extend(self.xread(key, id))
+            print(res)
+        return res
+    
+    def bulk_block_xread(self, stream_keys: List[str], stream_ids: List[str], expiry: int):
+        res = self.bulk_xread(stream_keys, stream_ids)
+        is_empty_bulk = Redis_Store.is_empty_bulk
+        is_empty_single = Redis_Store.is_empty_single
+        if not is_empty_bulk(res):
+            return res
+        res = []
+        start = time.time()
+        while is_empty_bulk(res) and ((time.time() - start) * 1000 < expiry):
+            for key, id in zip(stream_keys, stream_ids):
+                ret = self.xread(key, id)
+                if not is_empty_single(ret):
+                    res.extend(ret)
+                    return res
+            time.sleep(0.05)
+        return res if res else None
+    
 
     # Type lookup
     def type(self, key):
@@ -142,6 +168,24 @@ class Redis_Store:
             return "none"
         return redis_type_of(entry)
 
+    @staticmethod
+    def is_empty_bulk(res):
+        if len(res) == 0:
+            return True
+        vals = res[0][1]
+        if len(vals) == 0:
+            return True
+        return False
+    
+    @staticmethod
+    def is_empty_single(res):
+        if len(res) == 0:
+            return True
+        vals = res[0][1]
+        if len(vals) == 0:
+            return True
+        return False
+    
     @staticmethod
     def stream_matches_to_formatted(matches):
         formatted = []

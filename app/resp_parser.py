@@ -132,7 +132,6 @@ class RESP_Encoder:
                     x = str(x)
                 elements.append(RESP_Encoder.to_bulk_string(x))
         payload = b"".join(elements)
-        print("to_array", payload, b"*" + str(N).encode() + b"\r\n" + payload)
         return b"*" + str(N).encode() + b"\r\n" + payload
 
     @staticmethod

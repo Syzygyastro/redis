@@ -163,14 +163,23 @@ class Command_Handler:
 
     @staticmethod
     def handle_xread(conn, text):
-        type, *keys_ids = text
-        N = len(keys_ids)
-        keys = keys_ids[:N//2]
-        ids = keys_ids[N//2:]
-        print(type, keys, ids)
-        res = []
-        for key, id in zip(keys, ids):
-            res.extend(redis_store.xread(key, id))
-
-        conn.sendall(RESP_Encoder.to_array(res))   
-    
+        print(text)
+        # BLOCK <milliseconds> STREAMS <key1><key2>...<id1><id2>...
+        # STREAMS <key1><key2>...<id1><id2>...
+        xread_type = text[0].upper()
+        if xread_type == "BLOCK":
+            _, expiry, _, *keys_ids = text
+            N = len(keys_ids)
+            keys = keys_ids[:N//2]
+            ids = keys_ids[N//2:]
+            print("Inside Block xread:", xread_type, keys, ids)
+            res = redis_store.bulk_block_xread(keys, ids, int(expiry))
+        else:
+            _, *keys_ids = text
+            N = len(keys_ids)
+            keys = keys_ids[:N//2]
+            ids = keys_ids[N//2:]
+            print(xread_type, keys, ids)
+            res = redis_store.bulk_xread(keys, ids)
+        print("final res:", res)
+        conn.sendall(RESP_Encoder.to_array(res))
