@@ -151,14 +151,14 @@ class Redis_Store:
         
         res = []
         start = time.time()
-        while is_empty_bulk(res) and is_expired(start, expiry):
+        while is_empty_bulk(res) and not is_expired(start, expiry):
             for key, id in zip(stream_keys, stream_ids):
                 ret = self.xread(key, id)
                 if not is_empty_single(ret):
                     res.extend(ret)
                     return res
             time.sleep(0.05)
-            
+
         return res if res else None
     
 
