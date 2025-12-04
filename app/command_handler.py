@@ -109,6 +109,8 @@ class Command_Handler:
                 return Command_Handler.handle_info(text)
             case "REPLCONF":
                 return Command_Handler.handle_replconf(text)
+            case "PSYNC":
+                return Command_Handler.handle_psync(text)
             case _:
                 raise Exception(f"ERR unsupported command {command}")
 
@@ -123,7 +125,6 @@ class Command_Handler:
         if isinstance(result, bytes):
             return result
         if cmd in {"PING", "SET", "TYPE", "REPLCONF", "PSYNC"}:
-            print(cmd, result)
             return RESP_Encoder.to_simple_string(result)
         if cmd in {"ECHO", "GET", "INFO"}:
             if result is None:
