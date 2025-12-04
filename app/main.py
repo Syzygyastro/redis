@@ -26,12 +26,15 @@ def send_multiple(conn: socket.socket):
 def handshake_master(master_host, master_port):
     client = socket.create_connection((master_host, master_port))
     client.sendall(RESP_Encoder.to_array(["PING"]))
+    data = client.recv(1024)
+
+    command, *text = RESP_Parser.from_array(data)
+    client.sendall(RESP_Encoder.to_array([f"REPLCONF listening-port {Redis_State.SLAVE_PORT}"]))
+    client.sendall(RESP_Encoder.to_array(["REPLCONF capa psync2"]))
+
     client.close()
 
 def run_app(server_socket: socket.socket, workers: int):
-    if Redis_State.ROLE == "slave":
-        handshake_master(Redis_State.MASTER_HOST, Redis_State.MASTER_PORT)
-
     with ThreadPoolExecutor(max_workers=workers) as executor:
         while True:
             conn, _ = server_socket.accept()
@@ -49,6 +52,13 @@ def parse_args(args):
             replicaof = args[idx+1]
     return int(port), replicaof
 
+def conf_slave(master_host, master_port, slave_host, slave_port):
+    Redis_State.ROLE = "slave"
+    Redis_State.SLAVE_HOST = slave_host
+    Redis_State.SLAVE_PORT = slave_port
+    Redis_State.MASTER_HOST = master_host
+    Redis_State.MASTER_PORT = int(master_port)
+
 
 def main():
     args = sys.argv[1:]
@@ -56,9 +66,8 @@ def main():
 
     if replicaof:
         master_host, master_port = replicaof.split(" ")
-        Redis_State.ROLE = "slave"
-        Redis_State.MASTER_HOST = master_host
-        Redis_State.MASTER_PORT = int(master_port)
+        conf_slave(master_host, master_port, slave_host="loclhost", slave_port=port)
+        handshake_master(Redis_State.MASTER_HOST, Redis_State.MASTER_PORT)
     else:
         Redis_State.ROLE = "master"
     
