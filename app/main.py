@@ -34,7 +34,11 @@ def handshake_master(master_host, master_port):
     data = client.recv(1024)
     print("REPLY FROM MASTER:", data)
     client.sendall(RESP_Encoder.to_array(["REPLCONF", "capa", "psync2"]))
-
+    data = client.recv(1024)
+    print("REPLY FROM MASTER:", data)
+    client.sendall(RESP_Encoder.to_array(["PSYNC", "?", "-1"]))
+    data = client.recv(1024)
+    print("REPLY FROM MASTER:", data)
     client.close()
 
 def run_app(server_socket: socket.socket, workers: int):
