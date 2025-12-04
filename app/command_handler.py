@@ -103,6 +103,8 @@ class Command_Handler:
                 return Command_Handler.handle_xread(text)
             case "INCR":
                 return Command_Handler.handle_incr(text)
+            case "INFO":
+                return Command_Handler.handle_info(text)
             case _:
                 raise Exception(f"ERR unsupported command {command}")
 
@@ -118,7 +120,7 @@ class Command_Handler:
             return result
         if cmd in {"PING", "SET", "TYPE"}:
             return RESP_Encoder.to_simple_string(result)
-        if cmd in {"ECHO", "GET"}:
+        if cmd in {"ECHO", "GET", "INFO"}:
             if result is None:
                 return RESP_Encoder.to_bulk_string("")
             return RESP_Encoder.to_bulk_string(result)
@@ -261,3 +263,8 @@ class Command_Handler:
     def handle_incr(text):
         string_key = text[0]
         return redis_store.incr(string_key)
+    
+    @staticmethod
+    def handle_info(text):
+        info_type = text[0]
+        return "role:master" 
