@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import socket
 import sys
+import time
 
 from app.resp_parser import RESP_Parser, RESP_Encoder
 from app.command_handler import Command_Handler
@@ -30,7 +31,7 @@ def handshake_master(master_host, master_port):
     data = client.recv(1024)
     print("REPLY FROM MASTER:", data)
     client.sendall(RESP_Encoder.to_array(["REPLCONF", "listening-port", Redis_State.SLAVE_PORT]))
-    # data = client.recv(1024)
+    data = client.recv(1024)
     print("REPLY FROM MASTER:", data)
     client.sendall(RESP_Encoder.to_array(["REPLCONF", "capa", "psync2"]))
 
