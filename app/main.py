@@ -27,7 +27,7 @@ def handshake_master(master_host, master_port):
     client = socket.create_connection((master_host, master_port))
     client.sendall(RESP_Encoder.to_array(["PING"]))
     data = client.recv(1024)
-
+    print(data)
     command, *text = RESP_Parser.from_array(data)
     client.sendall(RESP_Encoder.to_array([f"REPLCONF listening-port {Redis_State.SLAVE_PORT}"]))
     client.sendall(RESP_Encoder.to_array(["REPLCONF capa psync2"]))
