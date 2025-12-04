@@ -1,5 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
+
 import socket
+import sys
 
 from app.resp_parser import RESP_Parser, RESP_Encoder
 from app.command_handler import Command_Handler
@@ -18,7 +20,9 @@ def run_app(server_socket: socket.socket, workers: int):
             executor.submit(send_multiple, conn)
 
 def main():
-    server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
+    args = sys.argv[1:]
+    port = int(args[1]) if len(args) else 6379
+    server_socket = socket.create_server(("localhost", port), reuse_port=True)
     run_app(server_socket, 5)
 
 
