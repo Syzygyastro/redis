@@ -123,6 +123,7 @@ class Command_Handler:
         if isinstance(result, bytes):
             return result
         if cmd in {"PING", "SET", "TYPE", "REPLCONF", "PSYNC"}:
+            print(cmd, result)
             return RESP_Encoder.to_simple_string(result)
         if cmd in {"ECHO", "GET", "INFO"}:
             if result is None:
@@ -287,5 +288,4 @@ class Command_Handler:
     @staticmethod
     def handle_psync(text):
         arg1, arg2 = text
-
         return f"FULLRESYNC {Redis_State.REPLICATION_ID} {Redis_State.REPLICATION_OFFSET}"
