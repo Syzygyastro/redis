@@ -141,6 +141,4 @@ class RESP_Encoder:
         return f"{symbol}{inp}{crlf}".encode()     
 
 
-test = b"*2\r\n$5\r\napple\r\n:42\r\n"
 
-print(RESP_Parser.from_array(test))

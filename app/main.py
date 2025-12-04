@@ -16,8 +16,9 @@ def send_multiple(conn: socket.socket):
         data = conn.recv(1024)
         if not data:
             break
-
+        print("recieved data:", data)
         command, *text = RESP_Parser.from_array(data)
+        print("recieved data:", command, text)
         cm.handle_command(conn, command, text)
 
     conn.close()
@@ -27,10 +28,11 @@ def handshake_master(master_host, master_port):
     client = socket.create_connection((master_host, master_port))
     client.sendall(RESP_Encoder.to_array(["PING"]))
     data = client.recv(1024)
-    print(data)
-    command, *text = RESP_Parser.from_array(data)
-    client.sendall(RESP_Encoder.to_array([f"REPLCONF listening-port {Redis_State.SLAVE_PORT}"]))
-    client.sendall(RESP_Encoder.to_array(["REPLCONF capa psync2"]))
+    print("REPLY FROM MASTER:", data)
+    client.sendall(RESP_Encoder.to_array(["REPLCONF", "listening-port", Redis_State.SLAVE_PORT]))
+    # data = client.recv(1024)
+    print("REPLY FROM MASTER:", data)
+    client.sendall(RESP_Encoder.to_array(["REPLCONF", "capa", "psync2"]))
 
     client.close()
 

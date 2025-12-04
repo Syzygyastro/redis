@@ -14,7 +14,7 @@ class Command_Handler:
         self.in_transaction = False
         self.command_queue: List[tuple[str, List[str]]] = []
 
-    def handle_command(self, conn, command, text):
+    def handle_command(self, conn, command: str, text: List[str]):
         print("Handling Command:", command, text, self.in_transaction, self.command_queue)
 
         if self.in_transaction:
@@ -107,6 +107,8 @@ class Command_Handler:
                 return Command_Handler.handle_incr(text)
             case "INFO":
                 return Command_Handler.handle_info(text)
+            case "REPLCONF":
+                return Command_Handler.handle_replconf(text)
             case _:
                 raise Exception(f"ERR unsupported command {command}")
 
@@ -120,7 +122,7 @@ class Command_Handler:
         cmd = command.upper()
         if isinstance(result, bytes):
             return result
-        if cmd in {"PING", "SET", "TYPE"}:
+        if cmd in {"PING", "SET", "TYPE", "REPLCONF"}:
             return RESP_Encoder.to_simple_string(result)
         if cmd in {"ECHO", "GET", "INFO"}:
             if result is None:
@@ -275,3 +277,9 @@ class Command_Handler:
         master_replid:{Redis_State.REPLICATION_ID}
         master_repl_offset:{Redis_State.REPLICATION_OFFSET}
         """
+    
+    @staticmethod
+    def handle_replconf(text):
+        arg1, arg2 = text
+        return "OK"
+
