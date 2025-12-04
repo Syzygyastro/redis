@@ -1,3 +1,5 @@
 class Redis_State:
     ACTIVE_CONNECTIONS = set()
     ROLE: str
+    REPLICATION_ID = "8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb"
+    REPLICATION_OFFSET = 0

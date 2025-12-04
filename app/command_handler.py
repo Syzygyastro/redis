@@ -270,5 +270,8 @@ class Command_Handler:
     def handle_info(text):
         info_type = text[0]
         num_active_connections = len(Redis_State.ACTIVE_CONNECTIONS)
-        role = Redis_State.ROLE
-        return f"role:{role}" 
+        return f"""
+        role:{Redis_State.ROLE}
+        master_replid:{Redis_State.REPLICATION_ID}
+        master_repl_offset:{Redis_State.REPLICATION_OFFSET}
+        """
