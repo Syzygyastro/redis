@@ -23,7 +23,15 @@ def send_multiple(conn: socket.socket):
     conn.close()
     Redis_State.ACTIVE_CONNECTIONS.remove(conn)
 
+def handshake_master(master_host, master_port):
+    client = socket.create_connection((master_host, master_port))
+    client.sendall(RESP_Encoder.to_array(["PING"]))
+    client.close()
+
 def run_app(server_socket: socket.socket, workers: int):
+    if Redis_State.ROLE == "slave":
+        handshake_master(Redis_State.MASTER_HOST, Redis_State.MASTER_PORT)
+
     with ThreadPoolExecutor(max_workers=workers) as executor:
         while True:
             conn, _ = server_socket.accept()
@@ -45,12 +53,15 @@ def parse_args(args):
 def main():
     args = sys.argv[1:]
     port, replicaof = parse_args(args)
-    print(replicaof)
+
     if replicaof:
+        master_host, master_port = replicaof.split(" ")
         Redis_State.ROLE = "slave"
+        Redis_State.MASTER_HOST = master_host
+        Redis_State.MASTER_PORT = int(master_port)
     else:
         Redis_State.ROLE = "master"
-        
+    
     server_socket = socket.create_server(("localhost", port), reuse_port=True)
     run_app(server_socket, 5)
 
