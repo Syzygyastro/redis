@@ -4,6 +4,8 @@ from typing import Any, List, Optional
 from app.redis_store import redis_store
 from app.resp_parser import RESP_Encoder, RESP_Parser
 
+from app.redis_state import Redis_State
+
 
 class Command_Handler:
     META_COMMANDS = {"MULTI", "EXEC", "DISCARD"}
@@ -267,4 +269,6 @@ class Command_Handler:
     @staticmethod
     def handle_info(text):
         info_type = text[0]
-        return "role:master" 
+        num_active_connections = len(Redis_State.ACTIVE_CONNECTIONS)
+        role = Redis_State.ROLE
+        return f"role:{role}" 
