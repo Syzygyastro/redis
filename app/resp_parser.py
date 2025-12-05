@@ -133,6 +133,15 @@ class RESP_Encoder:
                 elements.append(RESP_Encoder.to_bulk_string(x))
         payload = b"".join(elements)
         return b"*" + str(N).encode() + b"\r\n" + payload
+    
+    @staticmethod
+    def to_rdb_file(inp: List) -> ByteString:
+        length, binary_content = inp
+        print("lenghttht", length, len(binary_content))
+        symbol = "$"
+        crlf = "\r\n"
+
+        return f"{symbol}{length}{crlf}".encode() + binary_content
 
     @staticmethod
     def to_error(inp):

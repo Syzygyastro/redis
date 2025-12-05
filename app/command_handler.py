@@ -1,10 +1,12 @@
 from itertools import batched
 from typing import Any, List, Optional
+import base64
 
 from app.redis_store import redis_store
 from app.resp_parser import RESP_Encoder, RESP_Parser
 
 from app.redis_state import Redis_State
+from app.rdb import RDB_BASE64
 
 
 class Command_Handler:
@@ -33,9 +35,16 @@ class Command_Handler:
         if command.upper() == "DISCARD":
             conn.sendall(RESP_Encoder.to_error("ERR DISCARD without MULTI"))
             return
-
-        try:
+        
+        if command.upper() == "PSYNC":
             result = self.process_command(command, text)
+            Command_Handler.send_response(conn, command, result)
+            result = Command_Handler._handle_rdb()
+            Command_Handler.send_response(conn, "RDB", result)
+            return
+            
+        try:
+            result = Command_Handler.process_command(command, text)
             Command_Handler.send_response(conn, command, result)
         except Exception as e:
             print("Command error:", command, e)
@@ -117,6 +126,7 @@ class Command_Handler:
     @staticmethod
     def send_response(conn, command, result):
         payload = Command_Handler.encode_response(command, result)
+        print(payload)
         conn.sendall(payload)
 
     @staticmethod
@@ -145,6 +155,8 @@ class Command_Handler:
             return RESP_Encoder.to_array(list(result))
         if cmd == "XADD":
             return RESP_Encoder.to_bulk_string(result)
+        if cmd == "RDB":
+            return RESP_Encoder.to_rdb_file(result)
         return RESP_Encoder.to_bulk_string("")
 
     @staticmethod
@@ -282,11 +294,21 @@ class Command_Handler:
     
     @staticmethod
     def handle_replconf(text):
-        arg1, arg2 = text
         return "OK"
 
 
     @staticmethod
     def handle_psync(text):
-        arg1, arg2 = text
+        replication_id, replication_offset = text
         return f"FULLRESYNC {Redis_State.REPLICATION_ID} {Redis_State.REPLICATION_OFFSET}"
+    
+    @staticmethod
+    def _handle_rdb():
+        file = RDB_BASE64
+        binary_content = base64.b64decode(file)
+        length = len(binary_content)
+
+        print(f"{length} {binary_content}")
+        return length, binary_content
+        
+        
