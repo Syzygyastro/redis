@@ -37,7 +37,7 @@ class Command_Handler:
             return
         
         if command.upper() == "PSYNC":
-            result = self.process_command(command, text)
+            result = Command_Handler.process_command(command, text)
             Command_Handler.send_response(conn, command, result)
             result = Command_Handler._handle_rdb()
             Command_Handler.send_response(conn, "RDB", result)
@@ -126,14 +126,11 @@ class Command_Handler:
     @staticmethod
     def send_response(conn, command, result):
         payload = Command_Handler.encode_response(command, result)
-        print(payload)
         conn.sendall(payload)
 
     @staticmethod
     def encode_response(command, result):
         cmd = command.upper()
-        if isinstance(result, bytes):
-            return result
         if cmd in {"PING", "SET", "TYPE", "REPLCONF", "PSYNC"}:
             return RESP_Encoder.to_simple_string(result)
         if cmd in {"ECHO", "GET", "INFO"}:
@@ -306,9 +303,6 @@ class Command_Handler:
     def _handle_rdb():
         file = RDB_BASE64
         binary_content = base64.b64decode(file)
-        length = len(binary_content)
-
-        print(f"{length} {binary_content}")
-        return length, binary_content
+        return binary_content
         
         

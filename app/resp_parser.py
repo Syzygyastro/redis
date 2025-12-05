@@ -135,13 +135,13 @@ class RESP_Encoder:
         return b"*" + str(N).encode() + b"\r\n" + payload
     
     @staticmethod
-    def to_rdb_file(inp: List) -> ByteString:
-        length, binary_content = inp
-        print("lenghttht", length, len(binary_content))
+    def to_rdb_file(inp: bytearray) -> ByteString:
+        print("hahahaha")
         symbol = "$"
         crlf = "\r\n"
-
-        return f"{symbol}{length}{crlf}".encode() + binary_content
+        N = len(inp)
+        print(f"herehe, {symbol}{N}{crlf}".encode())
+        return f"{symbol}{N}{crlf}".encode() + inp
 
     @staticmethod
     def to_error(inp):
