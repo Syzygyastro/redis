@@ -11,6 +11,7 @@ from app.rdb import RDB_BASE64
 
 class Command_Handler:
     META_COMMANDS = {"MULTI", "EXEC", "DISCARD"}
+    WRITE_COMMANDS = {"SET", "DEL"}
 
     def __init__(self) -> None:
         self.in_transaction = False
@@ -41,6 +42,8 @@ class Command_Handler:
             Command_Handler.send_response(conn, command, result)
             result = Command_Handler._handle_rdb()
             Command_Handler.send_response(conn, "RDB", result)
+            Redis_State.REPLICA_CONNECTION = conn
+
             return
             
         try:
@@ -197,7 +200,6 @@ class Command_Handler:
         key, start, end = text
         print(key, start, end)
         res = redis_store.lrange(key, int(start), int(end))
-        print("result:", res)
         return res
 
     @staticmethod
@@ -234,7 +236,6 @@ class Command_Handler:
         '''
         key, expiry = text
         res = redis_store.blpop(key, float(expiry))
-        print(res)
         return res
 
     @staticmethod

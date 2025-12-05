@@ -5,13 +5,14 @@ import sys
 import time
 
 from app.resp_parser import RESP_Parser, RESP_Encoder
-from app.command_handler import Command_Handler
+from app.master_command_handler import Command_Handler
 from app.redis_state import Redis_State
 
 
 def send_multiple(conn: socket.socket):
     Redis_State.ACTIVE_CONNECTIONS.add(conn)
     print("ACTIVE CONNECTIONS:", len(Redis_State.ACTIVE_CONNECTIONS))
+    print("starting")
     cm = Command_Handler()
     while True:
         data = conn.recv(1024)
@@ -21,6 +22,10 @@ def send_multiple(conn: socket.socket):
         command, *text = RESP_Parser.from_array(data)
         print("recieved data:", command, text)
         cm.handle_command(conn, command, text)
+ 
+        if (replica_conn := Redis_State.REPLICA_CONNECTION) and command.upper() in cm.WRITE_COMMANDS:
+            print("sending write to replica", data)
+            replica_conn.sendall(data)
 
     conn.close()
     Redis_State.ACTIVE_CONNECTIONS.remove(conn)
@@ -38,10 +43,17 @@ def handshake_master(master_host, master_port):
     print("REPLY FROM MASTER:", data)
     client.sendall(RESP_Encoder.to_array(["PSYNC", "?", "-1"]))
     data = client.recv(1024)
+    Redis_State.MASTER_CONNECTION = client
     print("REPLY FROM MASTER:", data)
     client.close()
 
-def run_app(server_socket: socket.socket, workers: int):
+def run_app_master(server_socket: socket.socket, workers: int):
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        while True:
+            conn, _ = server_socket.accept()
+            executor.submit(send_multiple, conn)
+
+def run_app_slave(server_socket: socket.socket, workers: int):
     with ThreadPoolExecutor(max_workers=workers) as executor:
         while True:
             conn, _ = server_socket.accept()
@@ -73,13 +85,15 @@ def main():
 
     if replicaof:
         master_host, master_port = replicaof.split(" ")
-        conf_slave(master_host, master_port, slave_host="loclhost", slave_port=port)
+        conf_slave(master_host, master_port, slave_host="localhost", slave_port=port)
         handshake_master(Redis_State.MASTER_HOST, Redis_State.MASTER_PORT)
+        server_socket = socket.create_server(("localhost", port), reuse_port=True)
+        run_app_slave(server_socket, 5)
     else:
         Redis_State.ROLE = "master"
     
-    server_socket = socket.create_server(("localhost", port), reuse_port=True)
-    run_app(server_socket, 5)
+        server_socket = socket.create_server(("localhost", port), reuse_port=True)
+        run_app_master(server_socket, 5)
 
 
 if __name__ == "__main__":

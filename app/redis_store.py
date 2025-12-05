@@ -13,10 +13,6 @@ class Redis_Store:
         self.map: Dict[str, Redis_Object] = {}
         self.in_transaction = False
         self.command_queue = []
-
-    def multi(self):
-        self.in_transaction = True
-        return "OK"
     
     # String operations
     def set(self, key: str, val: str, ex=None, px=None):
@@ -311,16 +307,12 @@ class Redis_Store:
     @staticmethod
     def resolve_xread_stream_id(entry: Stream_Object, stream_id):
         if stream_id == "$" :
-            print("here $", entry.last_id)
-            print(entry.last_id)
             if entry.last_id:
-                print("entry.lastid", entry.last_id)
                 time_part, seq_part = entry.last_id.split("-")
             else:
                 time_part, seq_part = 0, 0
         else:
             time_part, seq_part = stream_id.split("-")
-        print("printingggg", time_part, seq_part)
         return int(time_part), int(seq_part)
 
     @staticmethod

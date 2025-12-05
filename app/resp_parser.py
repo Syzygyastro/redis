@@ -136,11 +136,9 @@ class RESP_Encoder:
     
     @staticmethod
     def to_rdb_file(inp: bytearray) -> ByteString:
-        print("hahahaha")
         symbol = "$"
         crlf = "\r\n"
         N = len(inp)
-        print(f"herehe, {symbol}{N}{crlf}".encode())
         return f"{symbol}{N}{crlf}".encode() + inp
 
     @staticmethod
