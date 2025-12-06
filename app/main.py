@@ -11,21 +11,22 @@ from app.redis_state import Redis_State
 
 def send_multiple(conn: socket.socket):
     Redis_State.ACTIVE_CONNECTIONS.add(conn)
-    print("ACTIVE CONNECTIONS:", len(Redis_State.ACTIVE_CONNECTIONS))
+    print("ACTIVE CONNECTIONS:", len(Redis_State.ACTIVE_CONNECTIONS), Redis_State.ACTIVE_CONNECTIONS)
     print("starting")
     cm = Command_Handler()
     while True:
         data = conn.recv(1024)
         if not data:
             break
-        print("recieved data:", data)
+        print("recieved data:", data, Redis_State.ROLE)
         command, *text = RESP_Parser.from_array(data)
         print("recieved data:", command, text)
         cm.handle_command(conn, command, text)
- 
-        if (replica_conn := Redis_State.REPLICA_CONNECTION) and command.upper() in cm.WRITE_COMMANDS:
+        print(Redis_State.REPLICA_CONNECTIONS, command.upper(), cm.WRITE_COMMANDS, Redis_State.ROLE)
+        if Redis_State.REPLICA_CONNECTIONS and command.upper() in cm.WRITE_COMMANDS:
             print("sending write to replica", data)
-            replica_conn.sendall(data)
+            for client_conn in Redis_State.REPLICA_CONNECTIONS:
+                client_conn.sendall(data)
 
     conn.close()
     Redis_State.ACTIVE_CONNECTIONS.remove(conn)
@@ -88,12 +89,12 @@ def main():
         conf_slave(master_host, master_port, slave_host="localhost", slave_port=port)
         handshake_master(Redis_State.MASTER_HOST, Redis_State.MASTER_PORT)
         server_socket = socket.create_server(("localhost", port), reuse_port=True)
-        run_app_slave(server_socket, 5)
+        run_app_slave(server_socket, 7)
     else:
         Redis_State.ROLE = "master"
     
         server_socket = socket.create_server(("localhost", port), reuse_port=True)
-        run_app_master(server_socket, 5)
+        run_app_master(server_socket, 7)
 
 
 if __name__ == "__main__":

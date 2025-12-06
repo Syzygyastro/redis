@@ -42,10 +42,10 @@ class Command_Handler:
             Command_Handler.send_response(conn, command, result)
             result = Command_Handler._handle_rdb()
             Command_Handler.send_response(conn, "RDB", result)
-            Redis_State.REPLICA_CONNECTION = conn
-
+            Redis_State.REPLICA_CONNECTIONS.add(conn)
+            print(Redis_State.REPLICA_CONNECTIONS)
             return
-            
+                
         try:
             result = Command_Handler.process_command(command, text)
             Command_Handler.send_response(conn, command, result)
