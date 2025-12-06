@@ -31,6 +31,27 @@ def send_multiple(conn: socket.socket):
     conn.close()
     Redis_State.ACTIVE_CONNECTIONS.remove(conn)
 
+
+def send_multiple_master(conn: socket.socket):
+    Redis_State.ACTIVE_CONNECTIONS.add(conn)
+    print("ACTIVE CONNECTIONS:", len(Redis_State.ACTIVE_CONNECTIONS), Redis_State.ACTIVE_CONNECTIONS)
+    print("starting")
+    cm = Command_Handler()
+    while True:
+        
+        data = conn.recv(1024)
+        data_parts = data.split(b"*")[1:] 
+        if not data:
+            break
+        print("recieved data:", data_parts, Redis_State.ROLE)
+        for data_part in data_parts:
+            command, *text = RESP_Parser.from_array(data_part)
+            print("recieved data:", command, text)
+            cm.handle_command(conn, command, text)
+
+    conn.close()
+    Redis_State.ACTIVE_CONNECTIONS.remove(conn)
+
 def handshake_master(master_host, master_port):
     client = socket.create_connection((master_host, master_port))
     client.sendall(RESP_Encoder.to_array(["PING"]))
@@ -46,9 +67,9 @@ def handshake_master(master_host, master_port):
     data = client.recv(1024)
     Redis_State.MASTER_CONNECTION = client
     print("REPLY FROM MASTER:", data)
-    client.close()
 
 def run_app_master(server_socket: socket.socket, workers: int):
+    
     with ThreadPoolExecutor(max_workers=workers) as executor:
         while True:
             conn, _ = server_socket.accept()
@@ -56,6 +77,7 @@ def run_app_master(server_socket: socket.socket, workers: int):
 
 def run_app_slave(server_socket: socket.socket, workers: int):
     with ThreadPoolExecutor(max_workers=workers) as executor:
+        executor.submit(send_multiple_master, Redis_State.MASTER_CONNECTION)
         while True:
             conn, _ = server_socket.accept()
             executor.submit(send_multiple, conn)

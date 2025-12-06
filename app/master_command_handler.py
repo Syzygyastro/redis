@@ -129,11 +129,15 @@ class Command_Handler:
     @staticmethod
     def send_response(conn, command, result):
         payload = Command_Handler.encode_response(command, result)
+        print("payloaddd", payload)
+        if Redis_State.ROLE == "slave" and conn == Redis_State.MASTER_CONNECTION:
+            return
         conn.sendall(payload)
 
     @staticmethod
     def encode_response(command, result):
         cmd = command.upper()
+        print("resss", result)
         if cmd in {"PING", "SET", "TYPE", "REPLCONF", "PSYNC"}:
             return RESP_Encoder.to_simple_string(result)
         if cmd in {"ECHO", "GET", "INFO"}:
