@@ -128,9 +128,16 @@ class Command_Handler:
 
     @staticmethod
     def send_response(conn, command, result):
+        if command.upper() == "REPLCONF":
+            if Redis_State.ROLE == "master":
+                conn.sendall(RESP_Encoder.to_simple_string(result))
+                return
+            else:
+                conn.sendall(RESP_Encoder.to_array(result))
+                return
         payload = Command_Handler.encode_response(command, result)
         print("payloaddd", payload)
-        if Redis_State.ROLE == "slave" and conn == Redis_State.MASTER_CONNECTION:
+        if Redis_State.ROLE == "slave" and conn == Redis_State.MASTER_CONNECTION and command.upper() != "REPLCONF":
             return
         conn.sendall(payload)
 
@@ -296,7 +303,11 @@ class Command_Handler:
     
     @staticmethod
     def handle_replconf(text):
-        return "OK"
+        print("hereerere")
+        if Redis_State.ROLE == "slave":
+            return ["REPLCONF", "ACK", str(Redis_State.REPLICATION_OFFSET)]
+        else:
+            return "OK"
 
 
     @staticmethod

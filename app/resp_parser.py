@@ -48,6 +48,103 @@ class RESP_Parser:
 
     #     print("words:", words)
     #     return words
+
+    @staticmethod
+    def parse_one(buffer: bytes):
+        if not buffer.startswith(b"*"):
+            raise Exception("Protocol error: expected array")
+
+        lb = buffer.find(b"\r\n")
+        if lb == -1:
+            raise Exception()
+
+        try:
+            num_elements = int(buffer[1:lb])
+        except ValueError:
+            raise Exception("Invalid array length")
+
+        items = []
+        pos = lb + 2
+
+        for _ in range(num_elements):
+
+            if buffer[pos] != ord("$"):
+                raise Exception("Protocol error: expected bulk string")
+
+            lb2 = buffer.find(b"\r\n", pos)
+            try:
+                bulk_len = int(buffer[pos+1:lb2])
+            except ValueError:
+                raise Exception("Invalid bulk length")
+
+            start = lb2 + 2
+            end = start + bulk_len
+
+
+            bulk_data = buffer[start:end]
+            items.append(bulk_data.decode())
+            pos = end + 2
+
+        return pos, items
+    
+    @staticmethod
+    def skip_rdb_if_present(data: bytes) -> bytes:
+        # Some replication payloads start with a FULLRESYNC line followed by the
+        # RDB bulk string. Drop the simple string header so we can skip the RDB
+        # bytes cleanly.
+        if data.startswith(b"+FULLRESYNC"):
+            lb = data.find(b"\r\n")
+            if lb != -1:
+                data = data[lb + 2:]
+
+        # If not an RDB bulk string
+        if not data.startswith(b"$"):
+            return data
+
+        # Find end of "$<len>\r\n"
+        lb = data.find(b"\r\n")
+        if lb == -1:
+            return data  # malformed, ignore
+
+        length_bytes = data[1:lb]
+        try:
+            rdb_len = int(length_bytes)
+        except ValueError:
+            return data
+
+        # Calculate where the RDB binary ends
+        start = lb + 2
+        end = start + rdb_len
+
+        # If not enough bytes, return data unchanged (incomplete)
+        if len(data) < end:
+            return data
+
+        # Skip: "$<len>\r\n<rdb><\r\n>" but only drop the trailing CRLF if present
+        suffix = data[end:]
+        if suffix.startswith(b"\r\n"):
+            return suffix[2:]
+        return suffix
+
+    @staticmethod
+    def parse_all(buffer: bytes) -> List[List[str]]:
+        cmds = []
+        pos = 0
+
+        while pos < len(buffer):
+            # Each RESP command MUST start with '*'
+            if buffer[pos] != ord('*'):
+                break
+
+            try:
+                consumed, arr = RESP_Parser.parse_one(buffer[pos:])
+            except Exception:
+                break
+
+            cmds.append(arr)
+            pos += consumed
+
+        return cmds
        
     @staticmethod
     def number_of_elements(arg: ByteString):
@@ -146,6 +243,3 @@ class RESP_Encoder:
         symbol = "-"
         crlf = "\r\n"
         return f"{symbol}{inp}{crlf}".encode()     
-
-
-

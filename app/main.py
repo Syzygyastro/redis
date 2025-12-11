@@ -32,25 +32,29 @@ def send_multiple(conn: socket.socket):
     Redis_State.ACTIVE_CONNECTIONS.remove(conn)
 
 
-def send_multiple_master(conn: socket.socket):
+def send_multiple_master(conn: socket.socket, initial_data=None):
     Redis_State.ACTIVE_CONNECTIONS.add(conn)
     print("ACTIVE CONNECTIONS:", len(Redis_State.ACTIVE_CONNECTIONS), Redis_State.ACTIVE_CONNECTIONS)
-    print("starting")
+    print("starting, replicasss")
     cm = Command_Handler()
+
+    def process_payload(payload: bytes):
+        payload = RESP_Parser.skip_rdb_if_present(payload)
+        cmds = RESP_Parser.parse_all(payload)
+        for arr in cmds:
+            command, *text = arr
+            cm.handle_command(conn, command, text)
+
+    if initial_data:
+        process_payload(initial_data)
+
     while True:
         
         data = conn.recv(1024)
-        data_parts = data.split(b"*")[1:] 
         if not data:
+            print("master closed")
             break
-        print("recieved data:", data_parts, Redis_State.ROLE)
-        for data_part in data_parts:
-            command, *text = RESP_Parser.from_array(data_part)
-            print("recieved data:", command, text)
-            cm.handle_command(conn, command, text)
-
-    conn.close()
-    Redis_State.ACTIVE_CONNECTIONS.remove(conn)
+        process_payload(data)
 
 def handshake_master(master_host, master_port):
     client = socket.create_connection((master_host, master_port))
@@ -66,6 +70,7 @@ def handshake_master(master_host, master_port):
     client.sendall(RESP_Encoder.to_array(["PSYNC", "?", "-1"]))
     data = client.recv(1024)
     Redis_State.MASTER_CONNECTION = client
+    Redis_State.MASTER_HANDSHAKE_BUFFER = data
     print("REPLY FROM MASTER:", data)
 
 def run_app_master(server_socket: socket.socket, workers: int):
@@ -77,7 +82,7 @@ def run_app_master(server_socket: socket.socket, workers: int):
 
 def run_app_slave(server_socket: socket.socket, workers: int):
     with ThreadPoolExecutor(max_workers=workers) as executor:
-        executor.submit(send_multiple_master, Redis_State.MASTER_CONNECTION)
+        executor.submit(send_multiple_master, Redis_State.MASTER_CONNECTION, Redis_State.MASTER_HANDSHAKE_BUFFER)
         while True:
             conn, _ = server_socket.accept()
             executor.submit(send_multiple, conn)

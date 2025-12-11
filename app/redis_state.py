@@ -11,4 +11,4 @@ class Redis_State:
     REPLICATION_OFFSET = 0
     MASTER_CONNECTION = None
     REPLICA_CONNECTIONS: set[Any] = set()
-
+    MASTER_HANDSHAKE_BUFFER: bytes = b""
